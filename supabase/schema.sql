@@ -191,6 +191,9 @@ create index if not exists fulfilments_vendor_idx on public.fulfilments(vendor_i
 create index if not exists order_items_order_idx on public.order_items(order_id);
 create index if not exists order_items_product_idx on public.order_items(product_id);
 create index if not exists payments_order_idx on public.payments(order_id);
+create unique index if not exists payments_one_active_attempt_per_order
+  on public.payments(order_id)
+  where status in ('initialized', 'pending');
 create index if not exists products_category_idx on public.products(category_id);
 create index if not exists products_reviewed_by_idx on public.products(reviewed_by);
 
