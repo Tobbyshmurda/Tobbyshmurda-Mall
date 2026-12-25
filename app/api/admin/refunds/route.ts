@@ -58,24 +58,40 @@ export async function POST(request: Request) {
   const { data: existing } = await admin.from("refunds")
     .select("id,provider_refund_reference,status,amount_kobo")
     .eq("payment_id", payment.id).maybeSingle();
-  if (existing) {
-    return NextResponse.json({
-      error: "A refund request already exists for this payment. Check its status before taking further action.",
-      refund: existing
-    }, { status: 409 });
-  }
-
   const refundReference = `TSMREF-${crypto.randomUUID().replace(/-/g, "")}`;
   const reason = body.reason.trim().slice(0, 500);
-  const { data: refund, error: insertError } = await admin.from("refunds").insert({
-    payment_id: payment.id,
-    provider_refund_reference: refundReference,
-    amount_kobo: payment.amount_kobo,
-    currency: payment.currency,
-    status: "requested",
-    reason,
-    initiated_by: user.id
-  }).select("id,provider_refund_reference,status,amount_kobo").single();
+  let refund: { id: string; provider_refund_reference: string; status: string; amount_kobo: number } | null = null;
+  let insertError: { message: string } | null = null;
+  if (existing) {
+    if (existing.status !== "failed") {
+      return NextResponse.json({
+        error: "A refund request already exists for this payment. Check its status before taking further action.",
+        refund: existing
+      }, { status: 409 });
+    }
+    const updated = await admin.from("refunds").update({
+      provider_refund_reference: refundReference,
+      status: "requested",
+      reason,
+      initiated_by: user.id,
+      updated_at: new Date().toISOString(),
+      processed_at: null
+    }).eq("id", existing.id).select("id,provider_refund_reference,status,amount_kobo").single();
+    refund = updated.data;
+    insertError = updated.error;
+  } else {
+    const inserted = await admin.from("refunds").insert({
+      payment_id: payment.id,
+      provider_refund_reference: refundReference,
+      amount_kobo: payment.amount_kobo,
+      currency: payment.currency,
+      status: "requested",
+      reason,
+      initiated_by: user.id
+    }).select("id,provider_refund_reference,status,amount_kobo").single();
+    refund = inserted.data;
+    insertError = inserted.error;
+  }
   if (insertError || !refund) {
     return NextResponse.json({ error: "Could not record the refund request. No refund was sent." }, { status: 500 });
   }
