@@ -39,7 +39,7 @@ begin
   if not found then raise exception 'Refund request not found' using errcode = 'P0002'; end if;
   if p_refund_reference is not null and p_refund_reference <> ''
     and p_refund_reference <> v_refund.provider_refund_reference then
-    raise exception 'Refund reference mismatch';
+    return true; -- stale event for a previous refund attempt
   end if;
   if v_refund.amount_kobo <> p_amount_kobo or v_refund.currency <> p_currency then
     raise exception 'Refund amount or currency mismatch';
