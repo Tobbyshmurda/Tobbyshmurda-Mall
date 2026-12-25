@@ -64,7 +64,7 @@ Official references:
 - Flutterwave pricing: https://www.flutterwave.com/ng/pricing
 - Flutterwave split payments: https://developer.flutterwave.com/docs/split-payments
 
-The application will still need vendor bank-account verification, Paystack subaccount onboarding, a defined platform commission, webhook signature verification, idempotent payment reconciliation, refunds/disputes and tested payout rules before real payments can be enabled. Never trust a browser-supplied price or payment-success redirect.
+The application will still need vendor bank-account verification, Paystack subaccount onboarding, a defined platform commission, webhook signature verification, idempotent payment reconciliation, refunds/disputes and tested payout rules before real payments can be enabled. Use the Paystack API secret only on the server. Configure the separate webhook signing secret (the `whsec_` value) in `PAYSTACK_WEBHOOK_SECRET`; test and live modes have different signing secrets. Verify the timestamped `Paystack-Signature` against the raw request body before processing any webhook. Never trust a browser-supplied price or payment-success redirect.
 
 
 ## Hosting and deployment
