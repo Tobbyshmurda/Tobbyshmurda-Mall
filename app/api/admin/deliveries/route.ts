@@ -44,7 +44,7 @@ export async function PATCH(request:Request) {
     ]);
     if(riderError||!rider||rider.verification_status!=="verified")return NextResponse.json({error:"Only verified riders can receive assignments."},{status:409});
     if(fulfilmentError||!fulfilment)return NextResponse.json({error:"Fulfilment not found."},{status:404});
-    if(!["pending","ready_for_pickup"].includes(fulfilment.status))return NextResponse.json({error:"This fulfilment is no longer available for rider assignment."},{status:409});
+    if(!["pending","ready_for_pickup","failed"].includes(fulfilment.status))return NextResponse.json({error:"This fulfilment is no longer available for rider assignment."},{status:409});
     const {data:existingAssignment,error:assignmentLookupError}=await ctx.admin.from("delivery_assignments")
       .select("id,status").eq("fulfilment_id",fulfilment.id).maybeSingle();
     if(assignmentLookupError)return NextResponse.json({error:"Could not check the current rider assignment."},{status:500});
