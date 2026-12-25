@@ -285,7 +285,14 @@ for update to authenticated using (id = (select auth.uid()))
 with check (id = (select auth.uid()));
 
 create policy "Users can request vendor profile" on public.vendor_profiles
-for insert to authenticated with check (user_id = (select auth.uid()) and verification_status = 'pending');
+for insert to authenticated with check (
+  user_id = (select auth.uid())
+  and verification_status = 'pending'
+  and (
+    verification_document_path is null
+    or (storage.foldername(verification_document_path))[1] = (select auth.uid())::text
+  )
+);
 create policy "Users can view own vendor profile" on public.vendor_profiles
 for select to authenticated using (user_id = (select auth.uid()));
 
