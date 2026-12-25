@@ -58,23 +58,53 @@ export async function POST(request: Request) {
 
   let event: {
     event?: string;
-    data?: { reference?: string; amount?: number; currency?: string; status?: string };
+    data?: {
+      reference?: string;
+      transaction_reference?: string;
+      refund_reference?: string | null;
+      amount?: number | string;
+      currency?: string;
+      status?: string;
+    };
   };
   try { event = JSON.parse(rawBody); }
   catch { return NextResponse.json({ error: "Invalid webhook payload." }, { status: 400 }); }
 
+  const admin = createClient(supabaseUrl, supabaseSecret, {
+    auth: { autoRefreshToken: false, persistSession: false }
+  });
+
+  if (event.event?.startsWith("refund.")) {
+    const transactionReference = event.data?.transaction_reference;
+    const amount = Number(event.data?.amount);
+    const currency = event.data?.currency;
+    const refundStatus = event.data?.status || event.event.slice("refund.".length);
+    if (!transactionReference || !Number.isSafeInteger(amount) || !currency) {
+      return NextResponse.json({ error: "Incomplete refund event." }, { status: 400 });
+    }
+    const { error } = await admin.rpc("update_paystack_refund_status", {
+      p_transaction_reference: transactionReference,
+      p_refund_reference: event.data?.refund_reference || null,
+      p_status: refundStatus,
+      p_amount_kobo: amount,
+      p_currency: currency
+    });
+    if (error) {
+      console.error("Paystack refund reconciliation failed", { transactionReference, message: error.message });
+      return NextResponse.json({ error: "Refund reconciliation failed." }, { status: 500 });
+    }
+    return NextResponse.json({ received: true, refund_reconciled: true });
+  }
+
   if (event.event !== "charge.success") return NextResponse.json({ received: true });
 
   const reference = event.data?.reference;
-  const amount = event.data?.amount;
+  const amount = Number(event.data?.amount);
   const currency = event.data?.currency;
   if (!reference || !Number.isSafeInteger(amount) || !currency || event.data?.status !== "success") {
     return NextResponse.json({ error: "Incomplete successful payment event." }, { status: 400 });
   }
 
-  const admin = createClient(supabaseUrl, supabaseSecret, {
-    auth: { autoRefreshToken: false, persistSession: false }
-  });
   const { error } = await admin.rpc("finalize_paystack_payment", {
     p_reference: reference,
     p_amount_kobo: amount,
