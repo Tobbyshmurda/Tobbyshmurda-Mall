@@ -65,3 +65,23 @@ Official references:
 - Flutterwave split payments: https://developer.flutterwave.com/docs/split-payments
 
 The application will still need vendor bank-account verification, Paystack subaccount onboarding, a defined platform commission, webhook signature verification, idempotent payment reconciliation, refunds/disputes and tested payout rules before real payments can be enabled. Never trust a browser-supplied price or payment-success redirect.
+
+
+## Hosting and deployment
+
+The repository is prepared for Cloudflare Workers using the OpenNext adapter for the existing Next.js 15 App Router application. This avoids using Vercel Hobby for a commercial marketplace: Vercel's terms restrict Hobby to personal or non-commercial use.
+
+Cloudflare's Workers Free tier includes 100,000 requests per day but limits each invocation to 10 ms of CPU time. Use it only for an early preview after runtime compatibility testing. Cloudflare Workers Paid starts at US$5/month and includes 10 million requests and 30 million CPU milliseconds monthly; this is the preferred low-cost production starting point, with usage beyond included allowances billed separately. No paid Cloudflare plan has been activated.
+
+Render Free is also unsuitable for a production storefront: free web services spin down after 15 minutes without traffic and take about a minute to wake. It remains an option for a temporary preview only.
+
+### Cloudflare deployment steps
+
+1. Connect the GitHub repository `Tobbyshmurda/Tobbyshmurda-Mall` to Cloudflare Workers Builds, or authenticate Wrangler locally.
+2. Keep the Worker name `tobbyshmurda-mall`.
+3. Build with `npm run build:cloudflare`; preview with `npm run preview:cloudflare`.
+4. Deploy with `npm run deploy:cloudflare` after a successful preview.
+5. Configure the environment variables from `.env.example` in Cloudflare as appropriate. Store Supabase secret, admin allowlist and Paystack keys as secrets, not plaintext public variables.
+6. Configure the Mall domain and the Supabase Auth Site URL / Redirect URLs after the domain is assigned.
+
+The standard Next.js production build and TypeScript check run in GitHub Actions. CI also builds the Cloudflare Worker bundle to detect adapter incompatibilities before deployment.
