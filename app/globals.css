@@ -70,3 +70,33 @@
 .vendor-status-link{display:inline-block;margin-top:6px;color:var(--orange);font-size:11px;font-weight:800}
 @media(max-width:850px){.vendor-wrap{grid-template-columns:1fr;gap:15px;margin:28px auto}.vendor-heading h1{font-size:36px}.vendor-card{padding:22px}}
 @media(max-width:520px){.vendor-page{padding-inline:14px}.vendor-two{grid-template-columns:1fr}.vendor-card{padding:18px}}
+
+
+/* Restricted marketplace administration */
+.admin-page{min-height:100vh;background:#f7f7f3;padding:0 22px 30px;color:var(--navy)}
+.admin-top{height:76px;max-width:1120px;margin:0 auto;border-bottom:1px solid #e8e8e2;display:flex;align-items:center;justify-content:space-between}
+.admin-top>a{display:flex;align-items:center;gap:8px;color:#687687;font-size:12px;font-weight:700}
+.admin-top>span{font-size:19px;font-weight:900;letter-spacing:-.8px}.admin-top>span span{color:var(--orange)}
+.admin-wrap{max-width:920px;margin:45px auto}
+.admin-heading{margin-bottom:25px}.admin-kicker{display:flex;align-items:center;gap:8px;color:var(--orange);font-size:10px;font-weight:800;letter-spacing:1.5px}
+.admin-heading h1{font:800 36px Manrope,sans-serif;letter-spacing:-1.5px;margin:13px 0 7px}
+.admin-heading p{font-size:12px;color:#748092;line-height:1.7}
+.admin-vendor-list{display:flex;flex-direction:column;gap:13px}
+.admin-vendor-card{background:white;border:1px solid #e7e9e5;border-radius:10px;padding:20px}
+.admin-vendor-head{display:flex;align-items:flex-start;justify-content:space-between;gap:15px}
+.admin-vendor-head small{font-size:9px;letter-spacing:1.3px;color:#84909c;font-weight:800}
+.admin-vendor-head h2{font:800 18px Manrope,sans-serif;margin:6px 0 0}
+.admin-status{font-size:9px;text-transform:capitalize;font-weight:800;padding:6px 9px;border-radius:20px;background:#f1f2ef;color:#66717c}
+.status-verified{background:#eaf5ed;color:#286342}.status-rejected,.status-suspended{background:#fff0ed;color:#a43e2b}
+.admin-vendor-details{display:flex;gap:9px 18px;flex-wrap:wrap;margin:15px 0;color:#6f7c8a;font-size:10px}
+.admin-notes{display:flex;flex-direction:column;gap:7px;color:#536174;font-size:10px;font-weight:700}
+.admin-notes textarea{width:100%;min-height:58px;border:1px solid #dfe3e4;border-radius:6px;padding:10px;font:inherit;font-weight:400;font-size:11px;resize:vertical}
+.admin-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.admin-actions button{min-height:36px;border:1px solid #e0e4e5;background:#fff;color:#506072;border-radius:5px;padding:0 12px;font-size:10px;font-weight:800;display:flex;align-items:center;gap:6px}
+.admin-actions .approve{background:#286342;border-color:#286342;color:white}.admin-actions .reject{color:#a43e2b}
+.admin-actions button:disabled{opacity:.5;cursor:wait}
+.admin-empty{min-height:180px;background:#fff;border:1px solid #e7e9e5;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#7b8793;font-size:11px}
+.admin-empty b{color:var(--navy)}.admin-empty button{border:0;border-radius:5px;background:var(--navy);color:#fff;padding:9px 13px;font-size:10px}
+.admin-message,.admin-error{padding:12px;border-radius:6px;font-size:11px;margin-bottom:14px}
+.admin-message{background:#edf6ef;color:#286342}.admin-error{background:#fff0ed;color:#a43e2b}
+@media(max-width:600px){.admin-page{padding-inline:14px}.admin-wrap{margin:28px auto}.admin-vendor-card{padding:15px}.admin-vendor-head{flex-direction:column}.admin-heading h1{font-size:30px}}
