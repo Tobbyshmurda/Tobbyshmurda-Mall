@@ -45,9 +45,15 @@ export async function PATCH(request:Request) {
     if(riderError||!rider||rider.verification_status!=="verified")return NextResponse.json({error:"Only verified riders can receive assignments."},{status:409});
     if(fulfilmentError||!fulfilment)return NextResponse.json({error:"Fulfilment not found."},{status:404});
     if(!["pending","ready_for_pickup"].includes(fulfilment.status))return NextResponse.json({error:"This fulfilment is no longer available for rider assignment."},{status:409});
+    const {data:existingAssignment,error:assignmentLookupError}=await ctx.admin.from("delivery_assignments")
+      .select("id,status").eq("fulfilment_id",fulfilment.id).maybeSingle();
+    if(assignmentLookupError)return NextResponse.json({error:"Could not check the current rider assignment."},{status:500});
+    if(existingAssignment&&!["failed","returned"].includes(existingAssignment.status))
+      return NextResponse.json({error:"This delivery already has an active or completed rider assignment."},{status:409});
     const {data:assignment,error}=await ctx.admin.from("delivery_assignments").upsert({
       fulfilment_id:fulfilment.id,rider_id:rider.id,assigned_by:ctx.user.id,status:"assigned",
-      assigned_at:new Date().toISOString(),updated_at:new Date().toISOString()
+      assigned_at:new Date().toISOString(),picked_up_at:null,dispatched_at:null,delivered_at:null,
+      proof_of_delivery_path:null,rider_note:null,updated_at:new Date().toISOString()
     },{onConflict:"fulfilment_id"}).select("id,fulfilment_id,rider_id,status").single();
     if(error)return NextResponse.json({error:"Could not assign this delivery."},{status:500});
     const {error:updateError}=await ctx.admin.from("fulfilments").update({delivery_mode:"platform",status:"pending"}).eq("id",fulfilment.id);
