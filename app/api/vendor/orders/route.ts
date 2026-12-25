@@ -41,7 +41,7 @@ export async function GET() {
     const { data: signed } = proofPath
       ? await context.admin.storage.from("delivery-proofs").createSignedUrl(proofPath, 300)
       : { data: null };
-    return { ...fulfilment, proof_url: signed?.signedUrl || null, order, items: items || [] };
+    return { ...fulfilment, proof_url: signed?.signedUrl || null, order: order && fulfilment.delivery_mode === "platform" ? { ...order, delivery_address: null } : order, items: items || [] };
   }));
   return NextResponse.json({ vendor: context.vendor, orders });
 }
