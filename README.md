@@ -54,3 +54,12 @@ The displayed products are demonstration catalogue data. Authentication, persist
 Secrets must be stored in deployment environment variables, never committed to Git. Payment processing must be server-side with provider verification and signed webhooks. Production launch requires database policies, rate limiting, vendor verification, dispute/refund workflows, privacy and regulatory review, and end-to-end tests.
 
 See project issues and implementation notes as the backend phases are added.
+
+## Backend foundation
+
+- `supabase/schema.sql` defines the first marketplace schema with Row Level Security.
+- `supabase/seed.sql` inserts the ten launch departments.
+- `docs/BACKEND_SETUP.md` explains how to create a dedicated Mall Supabase project and apply the SQL.
+- `.env.example` lists the required public and server-only environment variables.
+
+The database files are committed but have **not** been applied to a live project. The only Supabase project currently visible is for the separate Yorùbá Native Speaker app; it must not be reused. A dedicated Mall project still needs to be created in the correct organization.
