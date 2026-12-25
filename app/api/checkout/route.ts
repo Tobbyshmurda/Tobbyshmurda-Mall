@@ -73,6 +73,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "This order is not available for payment." }, { status: 409 });
   }
 
+  // Resume an existing payment attempt on retries. This prevents a customer
+  // from accidentally opening two payable transactions for the same order.
+  const { data: existingPayment } = await admin.from("payments")
+    .select("provider_reference,provider_payload")
+    .eq("order_id", order.id).eq("provider", "paystack")
+    .in("status", ["initialized", "pending"]).maybeSingle();
+  if (existingPayment) {
+    const payload = existingPayment.provider_payload as { authorization_url?: string } | null;
+    const existingUrl = payload?.authorization_url;
+    if (existingUrl && existingUrl.startsWith("https://checkout.paystack.com/")) {
+      return NextResponse.json({
+        order: { id: order.id, order_number: order.order_number, total_kobo: order.total_kobo },
+        authorization_url: existingUrl,
+        reference: existingPayment.provider_reference,
+        resumed: true
+      });
+    }
+    return NextResponse.json({
+      error: "A payment attempt already exists for this order, but its checkout link is unavailable. Please contact support before retrying."
+    }, { status: 409 });
+  }
+
   const reference = `TSM-${order.id.slice(0, 8)}-${crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
   const callbackUrl = `${new URL(request.url).origin}/checkout/complete`;
   let providerResponse: { status?: boolean; message?: string; data?: { authorization_url?: string; access_code?: string; reference?: string } };
@@ -114,11 +136,26 @@ export async function POST(request: Request) {
     status: "pending",
     provider_payload: {
       access_code: providerResponse.data?.access_code || null,
+      authorization_url: providerResponse.data.authorization_url,
       initialized_at: new Date().toISOString()
     }
   });
   if (paymentError) {
-    return NextResponse.json({ error: "Payment was initialised but could not be recorded. Do not pay again; contact support with reference " + reference + "." }, { status: 500 });
+    // A concurrent checkout request may have won the one-active-attempt index.
+    const { data: activePayment } = await admin.from("payments")
+      .select("provider_reference,provider_payload")
+      .eq("order_id", order.id).eq("provider", "paystack")
+      .in("status", ["initialized", "pending"]).maybeSingle();
+    const payload = activePayment?.provider_payload as { authorization_url?: string } | null;
+    if (activePayment && payload?.authorization_url?.startsWith("https://checkout.paystack.com/")) {
+      return NextResponse.json({
+        order: { id: order.id, order_number: order.order_number, total_kobo: order.total_kobo },
+        authorization_url: payload.authorization_url,
+        reference: activePayment.provider_reference,
+        resumed: true
+      });
+    }
+    return NextResponse.json({ error: "Payment was initialised but could not be safely recorded. Do not pay again; contact support with reference " + reference + "." }, { status: 500 });
   }
 
   return NextResponse.json({
