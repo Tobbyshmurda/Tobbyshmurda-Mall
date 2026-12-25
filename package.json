@@ -31,5 +31,9 @@
   },
   "engines": {
     "node": ">=22.19.0"
+  },
+  "overrides": {
+    "postcss": "8.5.35",
+    "terser": "5.51.4"
   }
 }
