@@ -72,6 +72,8 @@ create table if not exists public.products (
   food_unit text,
   sale_mode text not null default 'retail' check (sale_mode in ('retail', 'wholesale', 'both')),
   minimum_order_quantity numeric(12,3) not null default 1 check (minimum_order_quantity > 0),
+  wholesale_price_kobo bigint check (wholesale_price_kobo is null or wholesale_price_kobo > 0),
+  wholesale_minimum_quantity numeric(12,3) check (wholesale_minimum_quantity is null or wholesale_minimum_quantity > 0),
   status text not null default 'draft' check (status in ('draft', 'pending_review', 'active', 'rejected', 'archived')),
   moderation_notes text,
   reviewed_at timestamptz,
@@ -80,6 +82,10 @@ create table if not exists public.products (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   unique (vendor_id, slug),
+  constraint product_wholesale_fields_by_sale_mode check (
+    (sale_mode = 'both' and wholesale_price_kobo is not null and wholesale_minimum_quantity is not null)
+    or (sale_mode <> 'both' and wholesale_price_kobo is null and wholesale_minimum_quantity is null)
+  ),
   constraint product_condition_by_department check (
     (department_slug = 'foodstuffs' and condition is null and food_quantity is not null and food_unit is not null)
     or
