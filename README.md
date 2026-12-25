@@ -5,57 +5,55 @@ A Nigeria-first multi-vendor marketplace for new and fairly used goods, speciali
 ## Project defaults
 
 - Nigeria first; international expansion later.
-- Individuals and businesses can apply to sell, subject to verification.
-- Platform-supported and seller-managed delivery.
-- Paystack selected as the first payment integration after comparing published Nigeria fees and marketplace split-payment support.
-- All launch departments included; rollout phased.
-- Free or lowest-cost infrastructure initially.
-- Non-food products must be classified as New or Fairly Used. Foodstuffs use quantity and unit instead.
+- Individuals and registered businesses can apply to sell, subject to verification.
+- Seller-managed fulfilment is implemented; platform-managed delivery is a planned phase.
+- Paystack is the first payment provider. Live credentials and end-to-end payment testing are still required.
+- All launch departments are included in the catalogue; specialist workflows are being rolled out in phases.
+- Free or lowest-cost infrastructure is preferred initially.
+- Non-food products must be classified as New or Fairly Used. Foodstuffs use quantity, unit and stock instead.
 
 ## Stack
 
 - Next.js 15 App Router, React 19 and TypeScript
 - Supabase Postgres, Auth and Storage
 - `@supabase/ssr` and `@supabase/supabase-js`
-- Lucide icons and a custom responsive design system
-
-## Local development
-
-Node.js 22.19 or newer:
-
-```bash
-npm install
-cp .env.example .env.local
-npm run dev
-```
-
-Open http://localhost:3000.
+- Cloudflare Workers deployment via OpenNext
 
 ## Implemented
 
-- Responsive marketplace storefront and ten departments.
-- Product search, New/Fairly Used filters, sample catalogue fallback and live active-product loading from the Mall Supabase project.
-- Product details, saved-item and in-memory cart interactions.
-- Customer email/password sign-up and sign-in.
-- Vendor application form with optional private government ID / CAC document upload; applications are created with pending verification status.
-- Restricted admin vendor-review and product-moderation pages, protected by a server-side email allowlist.
-- Verified-vendor Seller Studio with category-aware product submission, separate retail/wholesale pricing, food quantity/unit and stock fields, spare-parts compatibility, image upload and moderation queue.
-- Supabase database foundation with 11 tables and Row Level Security.
-- Ten departments and 35 starter categories.
-- Product image, private vendor verification and private delivery-proof storage buckets.
-- CI workflow for type-check and production build.
+- Responsive storefront with ten departments, product search, filters, product detail, saved items and cart interactions.
+- Customer email/password authentication.
+- Vendor application and private verification-document upload; vendor activation requires admin review.
+- Verified-vendor Seller Studio with category-aware product creation, moderation queue, image upload, food quantity/unit and retail/wholesale fields, and spare-parts compatibility metadata.
+- Admin vendor and product moderation.
+- Dedicated Mall Supabase database with 12 core tables, row-level security, 10 departments and 35 starter categories.
+- Private vendor-verification and delivery-proof storage buckets.
+- Server-side checkout order creation, Paystack initialization, verification and signed webhook processing.
+- Atomic stock deduction after verified payment; stock conflicts are escalated as disputed orders rather than silently fulfilled.
+- Idempotent checkout and server-only payment finalization/refund operations.
+- Admin order review and full-refund handling for eligible disputed orders.
+- Seller-managed fulfilment workspace with carrier/tracking details and private proof-of-delivery requirement.
+- Customer delivery tracking and admin access to time-limited signed proof links.
+- CI checks for dependency audit, TypeScript, production build and Cloudflare bundle.
 
 ## Not yet production-ready
 
-The storefront is still in a build phase. The fallback catalogue is demo content when no approved active products exist. Cart and saved items are currently local-only. Cart and saved items are currently local-only. Payment processing, trusted checkout, delivery tracking, dispute/refund handling, restaurant order workflow and complete spare-parts compatibility/request system are not yet implemented. Admin access still needs the administrator email allowlist configured in the hosting environment. Do not accept real orders or payments until those are implemented and end-to-end tested.
+Do not accept live orders or payments yet. The following remain before public launch:
 
-## Security
+- Paystack test/live credentials, webhook registration and full end-to-end payment/refund tests.
+- Cloudflare account configuration, environment secrets and production deployment.
+- Platform-managed delivery assignment and rider workflow.
+- Vendor bank verification, marketplace commission rules, subaccounts and payout reconciliation.
+- Restaurant-specific menus, availability and food-order workflow.
+- Dedicated spare-parts request/fitment enquiry workflow.
+- Customer support, cancellation/dispute operations and a refund needs-attention workflow.
+- Durable rate limiting and stock reservation/expiry for checkout.
+- Final cross-role acceptance tests with real test accounts.
 
-The Mall uses its own Supabase project under Tobbyshmurda Tech and does not share infrastructure with Yorùbá Native Speaker. Secrets belong only in server-side environment variables. Payment verification and all order-state changes must run on trusted server code. Review the RLS policies and storage rules before each production feature is added.
+The storefront's sample catalogue is demonstration content when no approved active listings exist. Cart and saved items are currently browser-local; account-backed persistence is a future improvement.
 
-See `docs/BACKEND_SETUP.md` for the live backend configuration and remaining launch steps.
+## Security and project isolation
 
+The Mall uses its own Supabase project under Tobbyshmurda Tech and does not share infrastructure with Yorùbá Native Speaker. Keep all service-role and payment secrets server-side. Configure the admin allowlist using the server-only `MALL_ADMIN_EMAILS` environment variable. Payment verification, refunds and privileged order-state changes must run only on trusted server code.
 
-## Hosting
-
-The project is prepared for Cloudflare Workers via OpenNext. The free tier is suitable for a tested preview only (100,000 requests/day, 10 ms CPU per invocation). The paid Workers plan starts at US$5/month and is the recommended low-cost production starting point after runtime testing. No paid hosting plan has been activated. See `docs/BACKEND_SETUP.md` for deployment steps and the reasons Vercel Hobby and Render Free are not suitable for a commercial production marketplace.
+See [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md) for environment setup, database state and launch requirements.
