@@ -52,7 +52,8 @@ export async function POST(request: Request) {
     auth: { autoRefreshToken: false, persistSession: false }
   });
 
-  const { data: orderId, error: orderError } = await requestClient.rpc("create_checkout_order", {
+  const { data: orderId, error: orderError } = await admin.rpc("create_checkout_order", {
+    p_customer_id: user.id,
     p_items: body.items,
     p_delivery_address: body.delivery_address,
     p_idempotency_key: body.idempotency_key
