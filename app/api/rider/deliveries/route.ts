@@ -47,7 +47,17 @@ export async function PATCH(request:Request) {
   if(!transitions[current.status]?.includes(status))return NextResponse.json({error:"That delivery status transition is not allowed."},{status:409});
   let proofPath:string|null=null;
   if(proof){
-    const ext=proof.name.split(".").pop()?.toLowerCase()||"pdf";
+    const bytes = new Uint8Array(await proof.arrayBuffer());
+    const isJpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    const isPng = bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
+    const isWebp = bytes.length >= 12 && String.fromCharCode(...bytes.slice(0,4)) === "RIFF" && String.fromCharCode(...bytes.slice(8,12)) === "WEBP";
+    const isPdf = bytes.length >= 5 && String.fromCharCode(...bytes.slice(0,5)) === "%PDF-";
+    const validContent = (proof.type === "image/jpeg" && isJpeg) ||
+      (proof.type === "image/png" && isPng) ||
+      (proof.type === "image/webp" && isWebp) ||
+      (proof.type === "application/pdf" && isPdf);
+    if (!validContent) return NextResponse.json({error:"The proof content does not match its file type."},{status:400});
+    const ext=proof.type === "image/jpeg" ? "jpg" : proof.type === "image/png" ? "png" : proof.type === "image/webp" ? "webp" : "pdf";
     proofPath=`${ctx.user.id}/rider/${current.id}/${crypto.randomUUID()}.${ext}`;
     const {error:uploadError}=await ctx.admin.storage.from("delivery-proofs").upload(proofPath,proof,{contentType:proof.type,upsert:false});
     if(uploadError)return NextResponse.json({error:"Could not store delivery proof."},{status:500});
