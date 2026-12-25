@@ -1,0 +1,1 @@
+create index if not exists refunds_initiated_by_idx on public.refunds(initiated_by);
