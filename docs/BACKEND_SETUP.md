@@ -1,33 +1,43 @@
 # Backend setup (Supabase)
 
-The repository contains a database foundation, but it is not connected to a live database yet.
+Tobbyshmurda Mall now has its own dedicated Supabase project under the Tobbyshmurda Tech organisation. It is separate from the Yorùbá Native Speaker project.
 
-## Important project separation
+- Project name: Tobbyshmurda Mall
+- Project reference: `fxnsbmzzwyfbkhglhpgo`
+- Region: `eu-west-1`
+- Project URL: `https://fxnsbmzzwyfbkhglhpgo.supabase.co`
 
-Create a **new Supabase project dedicated to Tobbyshmurda Mall**. Do not reuse the Yorùbá Native Speaker project. The existing Supabase connection found during setup belongs to that separate app and is currently inactive.
+## Database state
 
-## Apply the database schema
+The marketplace schema and initial seed data have been applied to the dedicated Mall database. It contains 11 core tables, 10 departments and 35 starter categories. Row Level Security is enabled on all 11 core tables.
 
-1. Create the Mall project in your Supabase organization.
-2. Open **SQL Editor** in that project.
-3. Run the contents of `supabase/schema.sql`.
-4. Confirm that the tables exist and that Row Level Security is enabled on every public table.
-5. Add the environment variables from `.env.example` to local development and the eventual hosting provider.
+The storage buckets are:
+- `product-images` — public product photos, vendor uploads restricted to verified vendors.
+- `vendor-verification` — private seller verification files, scoped to the submitting user.
+- `delivery-proofs` — private and server-managed delivery evidence.
 
-## Core data rules
+## Local environment
 
-- All prices are stored as integer kobo to avoid floating-point currency errors.
-- The marketplace currency is NGN for the Nigeria-first launch.
-- Products outside Foodstuffs must have condition `new` or `fairly_used`.
-- Foodstuffs must have a quantity and unit (for example kg, basket, crate, or 50kg bag) and must not use the condition field.
-- Vendor applications start as `pending`. Only verified vendors may create or update live catalogue products.
-- Payment secrets and privileged database keys must remain server-side.
-- Orders, payments and fulfilments cannot be written directly by browser clients. Trusted server routes must validate prices, stock, vendor eligibility and payment webhooks.
+Copy `.env.example` to `.env.local`. The public project URL and publishable key are already filled in. Do not add a Supabase secret key or payment-provider secrets to any `NEXT_PUBLIC_*` variable or commit real secrets to Git.
 
-## Tables included
+## Authentication URL configuration
 
-Profiles, departments, categories, vendor profiles, products, product images, customer addresses, orders, order items, payments and fulfilments.
+In Supabase Dashboard → Authentication → URL Configuration:
+- Set the Site URL to the deployed Mall domain when one is selected.
+- Add `http://localhost:3000/account` to Redirect URLs for local development.
+- Add the production account URL after the Mall frontend is deployed.
 
-## Not yet implemented
+Email confirmation should remain enabled. The account page supports email/password sign-up and sign-in, then lets a signed-in customer submit a vendor application. Vendor applications begin pending and require a separate review before product publishing is allowed.
 
-This schema is a foundation, not a production launch. The application still needs Supabase SSR client setup, sign-up/sign-in screens, vendor application and admin verification flows, private image storage policies, trusted checkout routes, payment provider integration, stock reservation, delivery workflows, migrations and end-to-end tests. Do not accept real payments or orders until these are completed and tested.
+## Important data rules
+
+- All prices are stored as integer kobo.
+- The launch currency is NGN.
+- Non-food products must have condition `new` or `fairly_used`.
+- Foodstuffs must have a quantity and unit (kg, basket, crate, 50kg bag, etc.) and must not use the condition field.
+- Vendors cannot approve themselves or publish directly; only verified vendors can submit products for review.
+- Browser clients cannot create or alter orders, payments or fulfilments. Those operations must be implemented in trusted server-side routes with validated stock, prices and signed payment webhooks.
+
+## Remaining before public launch
+
+The live catalogue can read active products from Supabase. Customer sign-in/sign-up and vendor applications are connected. Still required: admin/vendor verification interface, product creation and moderation UI, cart persistence, secure checkout, payment provider selection and webhook verification, refunds/disputes, delivery workflows, restaurant ordering, spare-parts compatibility/request flow, rate limits, legal/privacy review, end-to-end tests and deployment.
