@@ -20,7 +20,7 @@ export async function GET() {
 
   const admin = createSupabaseClient(url, secret, { auth: { autoRefreshToken: false, persistSession: false } });
   const { data, error } = await admin.from("orders")
-    .select("id,order_number,customer_id,delivery_address,subtotal_kobo,delivery_fee_kobo,platform_fee_kobo,total_kobo,status,created_at,order_items(product_name_snapshot,quantity,unit_price_kobo,line_total_kobo,vendor_profiles(business_name)),payments(provider,provider_reference,status,amount_kobo,verified_at)")
+    .select("id,order_number,customer_id,delivery_address,subtotal_kobo,delivery_fee_kobo,platform_fee_kobo,total_kobo,status,created_at,order_items(product_name_snapshot,quantity,unit_price_kobo,line_total_kobo,vendor_profiles(business_name)),payments(provider,provider_reference,status,amount_kobo,verified_at,refunds(id,provider_refund_reference,status,amount_kobo,reason))")
     .order("created_at", { ascending: false }).limit(100);
   if (error) return NextResponse.json({ error: "Could not load marketplace orders." }, { status: 500 });
   return NextResponse.json({ orders: data || [] });
