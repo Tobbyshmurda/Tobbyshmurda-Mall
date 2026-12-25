@@ -26,13 +26,14 @@ A Nigeria-first multi-vendor marketplace for new and fairly used goods, speciali
 - Vendor application and private verification-document upload; vendor activation requires admin review.
 - Verified-vendor Seller Studio with category-aware product creation, moderation queue, image upload, food quantity/unit and retail/wholesale fields, and spare-parts compatibility metadata.
 - Admin vendor and product moderation.
-- Dedicated Mall Supabase database with 12 core tables, row-level security, 10 departments and 35 starter categories.
+- Dedicated Mall Supabase database with 14 core tables, row-level security, 10 departments and 35 starter categories.
 - Private vendor-verification and delivery-proof storage buckets.
 - Server-side checkout order creation, Paystack initialization, verification and signed webhook processing.
 - Atomic stock deduction after verified payment; stock conflicts are escalated as disputed orders rather than silently fulfilled.
 - Idempotent checkout and server-only payment finalization/refund operations.
 - Admin order review and full-refund handling for eligible disputed orders.
 - Seller-managed fulfilment workspace with carrier/tracking details and private proof-of-delivery requirement.
+- Rider applications with private identity-document upload, admin verification, platform-delivery assignment, rider-only assignment access, status transitions and private delivery proof.
 - Customer delivery tracking and admin access to time-limited signed proof links.
 - CI checks for dependency audit, TypeScript, production build and Cloudflare bundle.
 
@@ -42,7 +43,6 @@ Do not accept live orders or payments yet. The following remain before public la
 
 - Paystack test/live credentials, webhook registration and full end-to-end payment/refund tests.
 - Cloudflare account configuration, environment secrets and production deployment.
-- Platform-managed delivery assignment and rider workflow.
 - Vendor bank verification, marketplace commission rules, subaccounts and payout reconciliation.
 - Restaurant-specific menus, availability and food-order workflow.
 - Dedicated spare-parts request/fitment enquiry workflow.
