@@ -63,6 +63,11 @@ export default function CheckoutCompletePage() {
             <CheckCircle2 size={34}/>
             <h2>Your order is confirmed</h2>
             <div className="account-message">Paystack confirmed your payment and your order is now marked as paid.</div>
+          </> : result?.payment_status === "failed" || result?.payment_status === "abandoned" ? <>
+            <ShieldAlert size={34}/>
+            <h2>Payment wasn't completed</h2>
+            <div className="account-error">Paystack reports that this payment attempt {result.payment_status === "abandoned" ? "was abandoned" : "failed"}. You have not been charged successfully for this attempt. Return to checkout to try again.</div>
+            <Link className="account-submit" href="/checkout">Return to checkout <span>→</span></Link>
           </> : <>
             <Clock3 size={34}/>
             <h2>{result?.error ? "Confirmation is delayed" : "Payment not yet confirmed"}</h2>
