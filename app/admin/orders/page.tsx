@@ -24,7 +24,9 @@ const money = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("e
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");\n  const [message, setMessage] = useState("");\n  const [refundBusy, setRefundBusy] = useState("");
+  const [error, setError] = useState("");
+  const [message, setMessage] = useState("");
+  const [refundBusy, setRefundBusy] = useState("");
 
   async function load() {
     setLoading(true); setError("");
@@ -38,7 +40,20 @@ export default function AdminOrdersPage() {
     } finally { setLoading(false); }
   }
 
-  useEffect(() => { void load(); }, []);\n\n  async function issueRefund(order: Order) {\n    if (!window.confirm("Issue a full refund for " + order.order_number + "? This sends a real refund request to Paystack.")) return;\n    setRefundBusy(order.id); setError(""); setMessage("");\n    try {\n      const response = await fetch("/api/admin/refunds", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: order.id, reason: "Stock unavailable after payment confirmation" }) });\n      const body = await response.json();\n      if (!response.ok) throw new Error(body.error || "Could not initiate refund.");\n      setMessage(body.message || "Refund request submitted.");\n      await load();\n    } catch (e) { setError(e instanceof Error ? e.message : "Could not initiate refund."); }\n    finally { setRefundBusy(""); }\n  }
+  useEffect(() => { void load(); }, []);
+
+  async function issueRefund(order: Order) {
+    if (!window.confirm("Issue a full refund for " + order.order_number + "? This sends a real refund request to Paystack.")) return;
+    setRefundBusy(order.id); setError(""); setMessage("");
+    try {
+      const response = await fetch("/api/admin/refunds", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: order.id, reason: "Stock unavailable after payment confirmation" }) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Could not initiate refund.");
+      setMessage(body.message || "Refund request submitted.");
+      await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Could not initiate refund."); }
+    finally { setRefundBusy(""); }
+  }
 
   return (
     <main className="admin-page">
@@ -50,7 +65,8 @@ export default function AdminOrdersPage() {
           <p>Review customer orders, payment reconciliation and delivery details. Do not fulfil disputed or unpaid orders.</p>
           <nav className="admin-switch"><Link href="/admin/vendors">Vendor applications</Link><Link href="/admin/products">Product review</Link><span>Orders</span></nav>
         </div>
-        {error && <div className="admin-error">{error}</div>}\n        {message && <div className="admin-message">{message}</div>}
+        {error && <div className="admin-error">{error}</div>}
+        {message && <div className="admin-message">{message}</div>}
         {loading ? <p className="admin-empty">Loading marketplace orders...</p> : orders.length ? (
           <div className="admin-vendor-list">
             {orders.map(order => (
