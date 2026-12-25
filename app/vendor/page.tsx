@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { ArrowLeft, BadgeCheck, ImagePlus, Store } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -61,8 +61,6 @@ export default function VendorDashboard() {
         setCategories(rows); setCategoryId(rows[0]?.id||"");
       });
   },[department]);
-
-  const departmentName=useMemo(()=>departments.find(([slug])=>slug===department)?.[1]||department,[department]);
 
   async function submitProduct(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
