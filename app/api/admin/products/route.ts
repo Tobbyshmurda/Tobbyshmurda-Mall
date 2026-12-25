@@ -50,7 +50,7 @@ export async function PATCH(request: Request) {
   let body: { productId?: string; status?: string; notes?: string };
   try { body = await request.json(); }
   catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
-  if (!body.productId || !["active", "rejected", "draft"].includes(body.status || "") || (body.notes !== undefined && typeof body.notes !== "string")) {
+  if (!body.productId || !["active", "rejected"].includes(body.status || "") || (body.notes !== undefined && typeof body.notes !== "string")) {
     return NextResponse.json({ error: "A product ID and valid review decision are required." }, { status: 400 });
   }
   const { data, error } = await result.admin.from("products").update({
@@ -59,7 +59,8 @@ export async function PATCH(request: Request) {
     reviewed_at: new Date().toISOString(),
     reviewed_by: result.user.id,
     updated_at: new Date().toISOString()
-  }).eq("id", body.productId).select("id,name,status,moderation_notes,reviewed_at").single();
+  }).eq("id", body.productId).eq("status", "pending_review").select("id,name,status,moderation_notes,reviewed_at").maybeSingle();
   if (error) return NextResponse.json({ error: "Could not update this product." }, { status: 500 });
+  if (!data) return NextResponse.json({ error: "This listing is no longer awaiting review." }, { status: 409 });
   return NextResponse.json({ product: data });
 }
