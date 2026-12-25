@@ -242,6 +242,10 @@ alter table public.order_items enable row level security;
 alter table public.payments enable row level security;
 alter table public.fulfilments enable row level security;
 
+-- Explicit deny-all browser policy: payment records and provider payloads are server-only.
+create policy "Payments are server-only" on public.payments
+for all to anon, authenticated using (false) with check (false);
+
 -- Public catalogue reads only expose active departments/categories and active products.
 create policy "Active departments are public" on public.departments
 for select to anon, authenticated using (is_active = true);
