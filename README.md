@@ -54,3 +54,8 @@ The storefront is still in a build phase. The fallback catalogue is demo content
 The Mall uses its own Supabase project under Tobbyshmurda Tech and does not share infrastructure with Yorùbá Native Speaker. Secrets belong only in server-side environment variables. Payment verification and all order-state changes must run on trusted server code. Review the RLS policies and storage rules before each production feature is added.
 
 See `docs/BACKEND_SETUP.md` for the live backend configuration and remaining launch steps.
+
+
+## Hosting
+
+The project is prepared for Cloudflare Workers via OpenNext. The free tier is suitable for a tested preview only (100,000 requests/day, 10 ms CPU per invocation). The paid Workers plan starts at US$5/month and is the recommended low-cost production starting point after runtime testing. No paid hosting plan has been activated. See `docs/BACKEND_SETUP.md` for deployment steps and the reasons Vercel Hobby and Render Free are not suitable for a commercial production marketplace.
