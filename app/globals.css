@@ -100,3 +100,7 @@
 .admin-message,.admin-error{padding:12px;border-radius:6px;font-size:11px;margin-bottom:14px}
 .admin-message{background:#edf6ef;color:#286342}.admin-error{background:#fff0ed;color:#a43e2b}
 @media(max-width:600px){.admin-page{padding-inline:14px}.admin-wrap{margin:28px auto}.admin-vendor-card{padding:15px}.admin-vendor-head{flex-direction:column}.admin-heading h1{font-size:30px}}
+
+.account-form input[type=file]{font-size:10px;background:#fafaf8;padding:9px}
+.admin-document{margin:0 0 14px;font-size:10px;color:#7a8793}
+.admin-document a{color:var(--orange);font-weight:800}
