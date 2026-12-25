@@ -136,3 +136,7 @@
 @media(max-width:520px){.admin-product-card{padding:14px}.admin-product-main>a,.admin-product-placeholder{width:82px;height:82px;flex-basis:82px}.admin-product-info h2{font-size:14px}}
 
 .product-wholesale{font-size:9px;color:#8a5b2b;margin-top:5px;font-weight:700}
+
+.vendor-compatibility{padding:15px;border:1px solid #e7e9e5;background:#fafbf8;border-radius:7px;display:flex;flex-direction:column;gap:12px}
+.vendor-compatibility>b{font:800 13px Manrope,sans-serif;color:var(--navy)}
+.vendor-compatibility>p{font-size:10px;color:#84909c;margin:-8px 0 0}
