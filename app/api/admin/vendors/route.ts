@@ -35,11 +35,17 @@ export async function GET() {
 
   const { data, error } = await result.admin
     .from("vendor_profiles")
-    .select("id,business_name,business_type,phone,state,city,address,verification_status,verification_notes,created_at")
+    .select("id,business_name,business_type,phone,state,city,address,verification_status,verification_notes,verification_document_path,verification_document_name,created_at")
     .order("created_at", { ascending: false });
 
   if (error) return NextResponse.json({ error: "Could not load vendor applications." }, { status: 500 });
-  return NextResponse.json({ vendors: data || [] });
+  const vendors = await Promise.all((data || []).map(async vendor => {
+    const { verification_document_path: documentPath, ...safeVendor } = vendor;
+    if (!documentPath) return { ...safeVendor, verification_document_url: null };
+    const { data: signed } = await result.admin.storage.from("vendor-verification").createSignedUrl(documentPath, 300);
+    return { ...safeVendor, verification_document_url: signed?.signedUrl || null };
+  }));
+  return NextResponse.json({ vendors });
 }
 
 export async function PATCH(request: Request) {
