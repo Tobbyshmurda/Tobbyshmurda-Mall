@@ -28,8 +28,15 @@ begin
   if v_customer is null then
     raise exception 'Authentication required' using errcode = '28000';
   end if;
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30 then
+  if jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'Cart must be an array of products' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30 then
     raise exception 'Cart must contain between 1 and 30 products' using errcode = '22023';
+  end if;
+  if (select count(*) from jsonb_array_elements(p_items)) <>
+     (select count(distinct value->>'product_id') from jsonb_array_elements(p_items)) then
+    raise exception 'Duplicate products must be combined into one cart line' using errcode = '22023';
   end if;
   if jsonb_typeof(p_delivery_address) <> 'object'
     or coalesce(length(trim(p_delivery_address->>'recipient_name')),0) < 2
