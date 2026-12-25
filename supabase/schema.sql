@@ -66,7 +66,7 @@ create table if not exists public.products (
   compare_at_price_kobo bigint check (compare_at_price_kobo is null or compare_at_price_kobo > price_kobo),
   currency char(3) not null default 'NGN' check (currency = 'NGN'),
   stock_quantity integer not null default 0 check (stock_quantity >= 0),
-  food_quantity numeric(12,3),
+  food_quantity numeric(12,3) check (food_quantity is null or food_quantity > 0),
   food_unit text,
   sale_mode text not null default 'retail' check (sale_mode in ('retail', 'wholesale', 'both')),
   minimum_order_quantity numeric(12,3) not null default 1 check (minimum_order_quantity > 0),
