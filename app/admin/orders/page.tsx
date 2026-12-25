@@ -16,7 +16,8 @@ type Order = {
   status: string;
   created_at: string;
   order_items: Array<{ product_name_snapshot: string; quantity: number; unit_price_kobo: number; line_total_kobo: number; vendor_profiles?: { business_name?: string } | null }>;
-  payments: Array<{ provider: string; provider_reference: string; status: string; amount_kobo: number; verified_at: string | null; refunds?: Array<{ id: string; provider_refund_reference: string; status: string; amount_kobo: number; reason: string }> }>;\n  fulfilments: Array<{ id: string; delivery_mode: string; status: string; carrier_name: string | null; tracking_reference: string | null; proof_url: string | null; dispatched_at: string | null; delivered_at: string | null; vendor_profiles?: { business_name?: string } | null }>;
+  payments: Array<{ provider: string; provider_reference: string; status: string; amount_kobo: number; verified_at: string | null; refunds?: Array<{ id: string; provider_refund_reference: string; status: string; amount_kobo: number; reason: string }> }>;
+  fulfilments: Array<{ id: string; delivery_mode: string; status: string; carrier_name: string | null; tracking_reference: string | null; proof_url: string | null; dispatched_at: string | null; delivered_at: string | null; vendor_profiles?: { business_name?: string } | null }>;
 };
 
 const money = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
