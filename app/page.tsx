@@ -55,6 +55,33 @@ export default function HomePage() {
   const [notice,setNotice] = useState("");
   const [catalogue,setCatalogue] = useState<Product[]>(products);
   const [catalogueLive,setCatalogueLive] = useState(false);
+  const [shoppingStateReady,setShoppingStateReady] = useState(false);
+
+  useEffect(() => {
+    try {
+      const storedCart = localStorage.getItem("tobbyshmurda-mall-cart");
+      const storedSaved = localStorage.getItem("tobbyshmurda-mall-saved");
+      if (storedCart) {
+        const parsed = JSON.parse(storedCart);
+        if (Array.isArray(parsed) && parsed.every((id) => typeof id === "string")) setCart(parsed);
+      }
+      if (storedSaved) {
+        const parsed = JSON.parse(storedSaved);
+        if (Array.isArray(parsed) && parsed.every((id) => typeof id === "string")) setSaved(parsed);
+      }
+    } catch {
+      localStorage.removeItem("tobbyshmurda-mall-cart");
+      localStorage.removeItem("tobbyshmurda-mall-saved");
+    } finally {
+      setShoppingStateReady(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!shoppingStateReady) return;
+    localStorage.setItem("tobbyshmurda-mall-cart", JSON.stringify(cart));
+    localStorage.setItem("tobbyshmurda-mall-saved", JSON.stringify(saved));
+  }, [cart, saved, shoppingStateReady]);
 
   useEffect(() => {
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) return;
