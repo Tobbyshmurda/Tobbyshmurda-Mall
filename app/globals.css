@@ -140,3 +140,5 @@
 .vendor-compatibility{padding:15px;border:1px solid #e7e9e5;background:#fafbf8;border-radius:7px;display:flex;flex-direction:column;gap:12px}
 .vendor-compatibility>b{font:800 13px Manrope,sans-serif;color:var(--navy)}
 .vendor-compatibility>p{font-size:10px;color:#84909c;margin:-8px 0 0}
+
+.fitment-enquiry{border-top:1px solid var(--line);margin-top:22px;padding-top:18px}.fitment-enquiry h3{font:800 16px Manrope,sans-serif;color:var(--navy);margin:0 0 10px}.fitment-enquiry>p{line-height:1.6}.fitment-enquiry .vendor-form{margin-top:12px}.fitment-list{display:grid;gap:14px}.fitment-card{border:1px solid var(--line);border-radius:9px;padding:18px;background:white}.fitment-card-head{display:flex;justify-content:space-between;gap:15px;align-items:flex-start}.fitment-card-head h3{margin:9px 0;font-size:15px}.fitment-card-head small{color:var(--muted);font-size:10px}.fitment-card>p{font-size:12px;line-height:1.6;color:#667487}.vendor-dashboard-links{display:flex;gap:12px;flex-wrap:wrap}.fitment-card .vendor-form{margin-top:16px}
