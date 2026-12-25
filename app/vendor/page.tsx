@@ -86,6 +86,8 @@ export default function VendorDashboard() {
     if (!user || !vendor || vendor.verification_status!=="verified") return;
     if (department==="spare-parts" && yearFrom && yearTo && Number(yearFrom)>Number(yearTo)) { setError("Year to must be the same as or later than year from."); return; }
     if (!imageFile) { setError("Add at least one clear product photo."); return; }
+    if (imageFile.size > 5 * 1024 * 1024) { setError("The product photo must be 5 MB or smaller."); return; }
+    if (!["image/jpeg","image/png","image/webp","image/avif"].includes(imageFile.type)) { setError("Use a JPG, PNG, WebP or AVIF product photo."); return; }
     setBusy(true); setError(""); setMessage("");
     const supabase=createClient();
     let productId:string|undefined;
@@ -114,7 +116,7 @@ export default function VendorDashboard() {
       const {error:reviewError}=await supabase.from("products").update({status:"pending_review"}).eq("id",product.id);
       if (reviewError) throw reviewError;
       setMessage("Product submitted for review. It will appear in the public catalogue only after the marketplace team approves it.");
-      const {data:updatedProducts}=await supabase.from("products").select("id,name,status,price_kobo,created_at,stock_quantity,condition,food_quantity,food_unit").eq("vendor_id",vendor.id).order("created_at",{ascending:false});
+      const {data:updatedProducts}=await supabase.from("products").select("id,name,status,price_kobo,wholesale_price_kobo,wholesale_minimum_quantity,sale_mode,created_at,stock_quantity,condition,food_quantity,food_unit").eq("vendor_id",vendor.id).order("created_at",{ascending:false});
       setProductRows((updatedProducts||[]) as ProductRow[]);
       setName("");setDescription("");setPrice("");setStock("1");setFoodQuantity("1");setWholesalePrice("");setWholesaleMinimum("5");setCompatibilityBrand("");setCompatibilityModel("");setYearFrom("");setYearTo("");setPartNumber("");setSpecification("");setImageFile(null);
       const input=document.getElementById("vendor-product-photo") as HTMLInputElement|null;
@@ -168,7 +170,7 @@ export default function VendorDashboard() {
             <label>{saleMode==="wholesale"?"Minimum wholesale order quantity":"Minimum retail order quantity"}<input required type="number" min="0.001" step="0.001" value={minimumOrder} onChange={e=>setMinimumOrder(e.target.value)}/></label>
           </div>
           {saleMode==="both"&&<div className="vendor-two"><label>Wholesale price (₦)<input required type="number" min="1" step="0.01" value={wholesalePrice} onChange={e=>setWholesalePrice(e.target.value)} placeholder="Wholesale unit price"/></label><label>Minimum wholesale quantity<input required type="number" min="0.001" step="0.001" value={wholesaleMinimum} onChange={e=>setWholesaleMinimum(e.target.value)}/></label></div> }
-          <label className="vendor-photo-label">Product photo<input id="vendor-product-photo" required type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>setImageFile(e.target.files?.[0]||null)}/><small><ImagePlus size={14}/> JPG, PNG, WebP or AVIF · max 5 MB</small></label>
+          <label className="vendor-photo-label">Product photo<input id="vendor-product-photo" required type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>{const file=e.target.files?.[0]||null;if(file&&file.size>5*1024*1024){setImageFile(null);setError("The product photo must be 5 MB or smaller.");e.target.value="";return;}if(file&&!["image/jpeg","image/png","image/webp","image/avif"].includes(file.type)){setImageFile(null);setError("Use a JPG, PNG, WebP or AVIF product photo.");e.target.value="";return;}setError("");setImageFile(file);}}/><small><ImagePlus size={14}/> JPG, PNG, WebP or AVIF · max 5 MB</small></label>
           <button className="vendor-primary" disabled={busy||!categoryId}>{busy?"Submitting product...":"Submit for review"} <span>→</span></button>
         </form>
         <div className="vendor-listings"><div className="vendor-listings-head"><h3>Your listings</h3><span>{productRows.length} total</span></div>{productRows.length===0?<p className="vendor-list-empty">Your submitted products will appear here.</p>:productRows.map(product=><div className="vendor-list-row" key={product.id}><div><b>{product.name}</b><small>{product.food_quantity?`${product.food_quantity} ${product.food_unit} · `:""}{product.sale_mode==="wholesale"?"Wholesale ":""}₦{(product.price_kobo/100).toLocaleString("en-NG")}{product.wholesale_price_kobo?" · Wholesale ₦"+(product.wholesale_price_kobo/100).toLocaleString("en-NG")+" from "+product.wholesale_minimum_quantity:""} · {new Date(product.created_at).toLocaleDateString("en-NG")}</small></div><span className={"vendor-product-status status-"+product.status}>{product.status.replace("_"," ")}</span>{["draft","rejected"].includes(product.status)&&<button disabled={!!deletingId} onClick={()=>deleteDraft(product.id)}>{deletingId===product.id?"Deleting...":"Delete draft"}</button>}</div>)}</div>
