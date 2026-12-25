@@ -51,26 +51,15 @@ export async function PATCH(request:Request) {
   }
   if(body.action==="assign") {
     if(!body.riderId||!body.fulfilmentId)return NextResponse.json({error:"Choose a rider and fulfilment."},{status:400});
-    const [{data:rider,error:riderError},{data:fulfilment,error:fulfilmentError}]=await Promise.all([
-      ctx.admin.from("rider_profiles").select("id,verification_status").eq("id",body.riderId).maybeSingle(),
-      ctx.admin.from("fulfilments").select("id,order_id,delivery_mode,status").eq("id",body.fulfilmentId).maybeSingle()
-    ]);
-    if(riderError||!rider||rider.verification_status!=="verified")return NextResponse.json({error:"Only verified riders can receive assignments."},{status:409});
-    if(fulfilmentError||!fulfilment)return NextResponse.json({error:"Fulfilment not found."},{status:404});
-    if(!["pending","ready_for_pickup","failed","returned"].includes(fulfilment.status))return NextResponse.json({error:"This fulfilment is no longer available for rider assignment."},{status:409});
-    const {data:existingAssignment,error:assignmentLookupError}=await ctx.admin.from("delivery_assignments")
-      .select("id,status").eq("fulfilment_id",fulfilment.id).maybeSingle();
-    if(assignmentLookupError)return NextResponse.json({error:"Could not check the current rider assignment."},{status:500});
-    if(existingAssignment&&!["failed","returned"].includes(existingAssignment.status))
-      return NextResponse.json({error:"This delivery already has an active or completed rider assignment."},{status:409});
-    const {data:assignment,error}=await ctx.admin.from("delivery_assignments").upsert({
-      fulfilment_id:fulfilment.id,rider_id:rider.id,assigned_by:ctx.user.id,status:"assigned",
-      assigned_at:new Date().toISOString(),picked_up_at:null,dispatched_at:null,delivered_at:null,
-      proof_of_delivery_path:null,rider_note:null,updated_at:new Date().toISOString()
-    },{onConflict:"fulfilment_id"}).select("id,fulfilment_id,rider_id,status").single();
-    if(error)return NextResponse.json({error:"Could not assign this delivery."},{status:500});
-    const {error:updateError}=await ctx.admin.from("fulfilments").update({delivery_mode:"platform",status:"pending"}).eq("id",fulfilment.id);
-    if(updateError)return NextResponse.json({error:"Assignment was saved but fulfilment mode could not be updated. Contact support."},{status:500});
+    const {data:assignment,error}=await ctx.admin.rpc("assign_platform_delivery",{
+      p_fulfilment_id:body.fulfilmentId,
+      p_rider_id:body.riderId,
+      p_assigned_by:ctx.user.id
+    });
+    if(error){
+      const conflict=error.code==="40001"||error.code==="P0002";
+      return NextResponse.json({error:conflict?"The rider or fulfilment is no longer eligible. Refresh and try again.":"Could not assign this delivery."},{status:conflict?409:500});
+    }
     return NextResponse.json({assignment});
   }
   return NextResponse.json({error:"Unsupported delivery operation."},{status:400});
