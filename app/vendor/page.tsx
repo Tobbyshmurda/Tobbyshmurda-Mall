@@ -37,6 +37,13 @@ export default function VendorDashboard() {
   const [wholesalePrice,setWholesalePrice] = useState("");
   const [wholesaleMinimum,setWholesaleMinimum] = useState("5");
   const [minimumOrder,setMinimumOrder] = useState("1");
+  const [compatibilityType,setCompatibilityType] = useState("automobile");
+  const [compatibilityBrand,setCompatibilityBrand] = useState("");
+  const [compatibilityModel,setCompatibilityModel] = useState("");
+  const [yearFrom,setYearFrom] = useState("");
+  const [yearTo,setYearTo] = useState("");
+  const [partNumber,setPartNumber] = useState("");
+  const [specification,setSpecification] = useState("");
   const [imageFile,setImageFile] = useState<File|null>(null);
   const [busy,setBusy] = useState(false);
   const [message,setMessage] = useState("");
@@ -92,7 +99,8 @@ export default function VendorDashboard() {
         food_quantity:isFood?Number(foodQuantity):null,food_unit:isFood?foodUnit:null,
         sale_mode:saleMode,minimum_order_quantity:Number(minimumOrder),
         wholesale_price_kobo:saleMode==="both"?Math.round(Number(wholesalePrice)*100):null,
-        wholesale_minimum_quantity:saleMode==="both"?Number(wholesaleMinimum):null,status:"draft"
+        wholesale_minimum_quantity:saleMode==="both"?Number(wholesaleMinimum):null,
+        compatibility_details:department==="spare-parts"?{type:compatibilityType,brand:compatibilityBrand.trim(),model:compatibilityModel.trim(),year_from:yearFrom?Number(yearFrom):null,year_to:yearTo?Number(yearTo):null,part_number:partNumber.trim()||null,specification:specification.trim()||null}:null,status:"draft"
       }).select("id").single();
       if (productError) throw productError;
       productId=product.id;
@@ -107,7 +115,7 @@ export default function VendorDashboard() {
       setMessage("Product submitted for review. It will appear in the public catalogue only after the marketplace team approves it.");
       const {data:updatedProducts}=await supabase.from("products").select("id,name,status,price_kobo,created_at,stock_quantity,condition,food_quantity,food_unit").eq("vendor_id",vendor.id).order("created_at",{ascending:false});
       setProductRows((updatedProducts||[]) as ProductRow[]);
-      setName("");setDescription("");setPrice("");setStock("1");setFoodQuantity("1");setWholesalePrice("");setWholesaleMinimum("5");setImageFile(null);
+      setName("");setDescription("");setPrice("");setStock("1");setFoodQuantity("1");setWholesalePrice("");setWholesaleMinimum("5");setCompatibilityBrand("");setCompatibilityModel("");setYearFrom("");setYearTo("");setPartNumber("");setSpecification("");setImageFile(null);
       const input=document.getElementById("vendor-product-photo") as HTMLInputElement|null;
       if(input) input.value="";
     } catch(e) {
@@ -145,6 +153,7 @@ export default function VendorDashboard() {
           <label>Category<select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label>Product name<input required minLength={3} value={name} onChange={e=>setName(e.target.value)} placeholder="Enter a clear product name"/></label>
           <label>Description<textarea required minLength={10} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Describe condition, specifications, size, compatibility or key details."/></label>
+          {department==="spare-parts"&&<div className="vendor-compatibility"><b>Part compatibility</b><p>Help buyers confirm that this part fits their vehicle or device.</p><div className="vendor-two"><label>Compatible with<select value={compatibilityType} onChange={e=>setCompatibilityType(e.target.value)}><option value="automobile">Automobile</option><option value="motorcycle">Motorcycle</option><option value="phone">Phone</option><option value="computer">Computer</option><option value="equipment">Equipment</option><option value="other">Other</option></select></label><label>Brand / make<input required value={compatibilityBrand} onChange={e=>setCompatibilityBrand(e.target.value)} placeholder="e.g. Toyota, Samsung"/></label></div><div className="vendor-two"><label>Model<input required value={compatibilityModel} onChange={e=>setCompatibilityModel(e.target.value)} placeholder="e.g. Corolla, Galaxy S"/></label><label>Part number <small>(optional)</small><input value={partNumber} onChange={e=>setPartNumber(e.target.value)} placeholder="OEM / reference number"/></label></div><div className="vendor-two"><label>Year from <small>(optional)</small><input type="number" min="1900" max="2100" value={yearFrom} onChange={e=>setYearFrom(e.target.value)} placeholder="e.g. 2012"/></label><label>Year to <small>(optional)</small><input type="number" min="1900" max="2100" value={yearTo} onChange={e=>setYearTo(e.target.value)} placeholder="e.g. 2017"/></label></div><label>Engine / device specification <small>(optional)</small><input value={specification} onChange={e=>setSpecification(e.target.value)} placeholder="Engine size, chipset, generation, etc."/></label></div>}
           <label>{saleMode==="wholesale"?"Wholesale price (₦)":saleMode==="both"?"Retail price (₦)":"Price (₦)"}<input required type="number" min="1" step="0.01" value={price} onChange={e=>setPrice(e.target.value)} placeholder="e.g. 25000"/></label>
           {isFood ? <div className="vendor-two">
             <label>Quantity per listing<input required type="number" min="0.001" step="0.001" value={foodQuantity} onChange={e=>setFoodQuantity(e.target.value)}/></label>
