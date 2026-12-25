@@ -1,0 +1,320 @@
+-- Tobbyshmurda Mall: initial marketplace database foundation.
+-- Apply in the Supabase SQL Editor after creating a dedicated Mall project.
+-- Never apply this to the Yorùbá Native Speaker project.
+
+create extension if not exists pgcrypto;
+
+create table if not exists public.profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  full_name text,
+  phone text,
+  avatar_path text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.departments (
+  id uuid primary key default gen_random_uuid(),
+  slug text not null unique,
+  name text not null,
+  description text,
+  is_active boolean not null default true,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.categories (
+  id uuid primary key default gen_random_uuid(),
+  department_slug text not null references public.departments(slug),
+  slug text not null,
+  name text not null,
+  description text,
+  is_active boolean not null default true,
+  sort_order integer not null default 0,
+  unique (department_slug, slug)
+);
+
+create table if not exists public.vendor_profiles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null unique references auth.users(id) on delete cascade,
+  business_name text not null,
+  business_type text not null default 'individual'
+    check (business_type in ('individual', 'registered_business')),
+  phone text not null,
+  state text not null,
+  city text not null,
+  address text,
+  verification_status text not null default 'pending'
+    check (verification_status in ('pending', 'under_review', 'verified', 'rejected', 'suspended')),
+  verification_notes text,
+  verified_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.products (
+  id uuid primary key default gen_random_uuid(),
+  vendor_id uuid not null references public.vendor_profiles(id),
+  category_id uuid not null references public.categories(id),
+  department_slug text not null references public.departments(slug),
+  name text not null,
+  slug text not null,
+  description text not null,
+  brand text,
+  condition text check (condition in ('new', 'fairly_used')),
+  price_kobo bigint not null check (price_kobo > 0),
+  compare_at_price_kobo bigint check (compare_at_price_kobo is null or compare_at_price_kobo > price_kobo),
+  currency char(3) not null default 'NGN' check (currency = 'NGN'),
+  stock_quantity integer not null default 0 check (stock_quantity >= 0),
+  food_quantity numeric(12,3),
+  food_unit text,
+  sale_mode text not null default 'retail' check (sale_mode in ('retail', 'wholesale', 'both')),
+  minimum_order_quantity numeric(12,3) not null default 1 check (minimum_order_quantity > 0),
+  status text not null default 'draft' check (status in ('draft', 'pending_review', 'active', 'rejected', 'archived')),
+  is_featured boolean not null default false,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (vendor_id, slug),
+  constraint product_condition_by_department check (
+    (department_slug = 'foodstuffs' and condition is null and food_quantity is not null and food_unit is not null)
+    or
+    (department_slug <> 'foodstuffs' and condition is not null and food_quantity is null and food_unit is null)
+  )
+);
+
+create table if not exists public.product_images (
+  id uuid primary key default gen_random_uuid(),
+  product_id uuid not null references public.products(id) on delete cascade,
+  storage_path text not null,
+  alt_text text,
+  sort_order integer not null default 0,
+  created_at timestamptz not null default now(),
+  unique (product_id, storage_path)
+);
+
+create table if not exists public.customer_addresses (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  recipient_name text not null,
+  phone text not null,
+  state text not null,
+  city text not null,
+  address_line text not null,
+  landmark text,
+  delivery_instructions text,
+  is_default boolean not null default false,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(),
+  order_number text not null unique,
+  customer_id uuid not null references auth.users(id),
+  delivery_address jsonb not null,
+  subtotal_kobo bigint not null check (subtotal_kobo >= 0),
+  delivery_fee_kobo bigint not null default 0 check (delivery_fee_kobo >= 0),
+  platform_fee_kobo bigint not null default 0 check (platform_fee_kobo >= 0),
+  total_kobo bigint not null check (total_kobo > 0),
+  currency char(3) not null default 'NGN' check (currency = 'NGN'),
+  status text not null default 'awaiting_payment'
+    check (status in ('awaiting_payment', 'paid', 'processing', 'partially_fulfilled', 'shipped', 'delivered', 'cancelled', 'refunded', 'disputed')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+create table if not exists public.order_items (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders(id) on delete cascade,
+  product_id uuid references public.products(id),
+  vendor_id uuid not null references public.vendor_profiles(id),
+  product_name_snapshot text not null,
+  condition_snapshot text check (condition_snapshot in ('new', 'fairly_used')),
+  quantity numeric(12,3) not null check (quantity > 0),
+  unit_price_kobo bigint not null check (unit_price_kobo > 0),
+  line_total_kobo bigint not null check (line_total_kobo > 0),
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.payments (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders(id),
+  provider text not null check (provider in ('paystack', 'flutterwave')),
+  provider_reference text not null unique,
+  amount_kobo bigint not null check (amount_kobo > 0),
+  currency char(3) not null default 'NGN' check (currency = 'NGN'),
+  status text not null default 'initialized'
+    check (status in ('initialized', 'pending', 'successful', 'failed', 'reversed', 'refunded')),
+  verified_at timestamptz,
+  provider_payload jsonb,
+  created_at timestamptz not null default now()
+);
+
+create table if not exists public.fulfilments (
+  id uuid primary key default gen_random_uuid(),
+  order_id uuid not null references public.orders(id),
+  vendor_id uuid not null references public.vendor_profiles(id),
+  delivery_mode text not null check (delivery_mode in ('platform', 'seller')),
+  carrier_name text,
+  tracking_reference text,
+  status text not null default 'pending'
+    check (status in ('pending', 'ready_for_pickup', 'in_transit', 'delivered', 'failed', 'returned')),
+  dispatched_at timestamptz,
+  delivered_at timestamptz,
+  proof_of_delivery_path text,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists products_public_browse_idx
+  on public.products (department_slug, status, created_at desc);
+create index if not exists products_vendor_idx
+  on public.products (vendor_id, status);
+create index if not exists orders_customer_idx
+  on public.orders (customer_id, created_at desc);
+create index if not exists order_items_vendor_idx
+  on public.order_items (vendor_id, order_id);
+create index if not exists fulfilments_order_idx
+  on public.fulfilments (order_id, status);
+
+-- Keep category and product department assignments consistent.
+create or replace function public.check_product_category_department()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.categories c
+    where c.id = new.category_id
+      and c.department_slug = new.department_slug
+  ) then
+    raise exception 'Product category must belong to the selected department';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists products_category_department_guard on public.products;
+create trigger products_category_department_guard
+before insert or update of category_id, department_slug
+on public.products
+for each row execute function public.check_product_category_department();
+
+-- Profiles are created automatically when a user signs up.
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  insert into public.profiles (id, full_name)
+  values (new.id, coalesce(new.raw_user_meta_data ->> 'full_name', ''))
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+after insert on auth.users
+for each row execute function public.handle_new_user();
+
+alter table public.profiles enable row level security;
+alter table public.departments enable row level security;
+alter table public.categories enable row level security;
+alter table public.vendor_profiles enable row level security;
+alter table public.products enable row level security;
+alter table public.product_images enable row level security;
+alter table public.customer_addresses enable row level security;
+alter table public.orders enable row level security;
+alter table public.order_items enable row level security;
+alter table public.payments enable row level security;
+alter table public.fulfilments enable row level security;
+
+-- Public catalogue reads only expose active departments/categories and active products.
+create policy "Active departments are public" on public.departments
+for select to anon, authenticated using (is_active = true);
+create policy "Active categories are public" on public.categories
+for select to anon, authenticated using (is_active = true);
+create policy "Active products are public" on public.products
+for select to anon, authenticated using (status = 'active');
+create policy "Product owners can view their products" on public.products
+for select to authenticated using (
+  exists (select 1 from public.vendor_profiles v where v.id = vendor_id and v.user_id = (select auth.uid()))
+);
+create policy "Verified vendors can create products" on public.products
+for insert to authenticated with check (
+  exists (select 1 from public.vendor_profiles v
+    where v.id = vendor_id and v.user_id = (select auth.uid())
+      and v.verification_status = 'verified')
+);
+create policy "Verified vendors can update their products" on public.products
+for update to authenticated
+using (exists (select 1 from public.vendor_profiles v
+  where v.id = vendor_id and v.user_id = (select auth.uid())
+    and v.verification_status = 'verified'))
+with check (exists (select 1 from public.vendor_profiles v
+  where v.id = vendor_id and v.user_id = (select auth.uid())
+    and v.verification_status = 'verified'));
+create policy "Vendors can delete their draft products" on public.products
+for delete to authenticated using (
+  status = 'draft' and exists (select 1 from public.vendor_profiles v
+    where v.id = vendor_id and v.user_id = (select auth.uid()))
+);
+
+create policy "Users can view own profile" on public.profiles
+for select to authenticated using (id = (select auth.uid()));
+create policy "Users can update own profile" on public.profiles
+for update to authenticated using (id = (select auth.uid()))
+with check (id = (select auth.uid()));
+
+create policy "Users can request vendor profile" on public.vendor_profiles
+for insert to authenticated with check (user_id = (select auth.uid()) and verification_status = 'pending');
+create policy "Users can view own vendor profile" on public.vendor_profiles
+for select to authenticated using (user_id = (select auth.uid()));
+
+create policy "Product images follow public active product visibility" on public.product_images
+for select to anon, authenticated using (
+  exists (select 1 from public.products p where p.id = product_id and p.status = 'active')
+);
+create policy "Vendor can view own product images" on public.product_images
+for select to authenticated using (
+  exists (select 1 from public.products p join public.vendor_profiles v on v.id = p.vendor_id
+    where p.id = product_id and v.user_id = (select auth.uid()))
+);
+create policy "Verified vendors can manage own product images" on public.product_images
+for insert to authenticated with check (
+  exists (select 1 from public.products p join public.vendor_profiles v on v.id = p.vendor_id
+    where p.id = product_id and v.user_id = (select auth.uid()) and v.verification_status = 'verified')
+);
+create policy "Verified vendors can delete own product images" on public.product_images
+for delete to authenticated using (
+  exists (select 1 from public.products p join public.vendor_profiles v on v.id = p.vendor_id
+    where p.id = product_id and v.user_id = (select auth.uid()) and v.verification_status = 'verified')
+);
+
+create policy "Users manage own addresses" on public.customer_addresses
+for all to authenticated
+using (user_id = (select auth.uid()))
+with check (user_id = (select auth.uid()));
+
+create policy "Customers view own orders" on public.orders
+for select to authenticated using (customer_id = (select auth.uid()));
+create policy "Customers view own order items" on public.order_items
+for select to authenticated using (
+  exists (select 1 from public.orders o where o.id = order_id and o.customer_id = (select auth.uid()))
+  or exists (select 1 from public.vendor_profiles v where v.id = vendor_id and v.user_id = (select auth.uid()))
+);
+create policy "Customers view own payments" on public.payments
+for select to authenticated using (
+  exists (select 1 from public.orders o where o.id = order_id and o.customer_id = (select auth.uid()))
+);
+create policy "Customers and vendors view fulfilments" on public.fulfilments
+for select to authenticated using (
+  exists (select 1 from public.orders o where o.id = order_id and o.customer_id = (select auth.uid()))
+  or exists (select 1 from public.vendor_profiles v where v.id = vendor_id and v.user_id = (select auth.uid()))
+);
+
+-- No client-side insert/update policies for orders, payments, or fulfilments.
+-- Checkout, payment verification/webhooks, refunds and delivery state transitions
+-- must run in trusted server-side code using validated inputs and private secrets.
