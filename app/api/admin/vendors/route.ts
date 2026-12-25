@@ -50,7 +50,7 @@ export async function GET() {
 
 export async function PATCH(request: Request) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) {
+  if (!origin || origin !== new URL(request.url).origin) {
     return NextResponse.json({ error: "Cross-origin request blocked." }, { status: 403 });
   }
 
