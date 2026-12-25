@@ -7,7 +7,7 @@ A Nigeria-first multi-vendor marketplace for new and fairly used goods, speciali
 - Nigeria first; international expansion later.
 - Individuals and businesses can apply to sell, subject to verification.
 - Platform-supported and seller-managed delivery.
-- Paystack or Flutterwave to be selected after a current fee and integration comparison.
+- Paystack selected as the first payment integration after comparing published Nigeria fees and marketplace split-payment support.
 - All launch departments included; rollout phased.
 - Free or lowest-cost infrastructure initially.
 - Non-food products must be classified as New or Fairly Used. Foodstuffs use quantity and unit instead.
