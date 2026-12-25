@@ -43,12 +43,22 @@ export async function POST(request: Request) {
   if (!full_name || !phone || !state || !city || !["motorcycle","car","van","bicycle","other"].includes(vehicle_type) || !document) {
     return NextResponse.json({ error: "Complete all fields and upload a valid identity document." }, { status: 400 });
   }
-  const { data: existing } = await ctx.admin.from("rider_profiles").select("verification_status").eq("user_id",ctx.user.id).maybeSingle();
+  const { data: existing } = await ctx.admin.from("rider_profiles").select("verification_status,verification_document_path").eq("user_id",ctx.user.id).maybeSingle();
   if (existing && existing.verification_status !== "rejected") return NextResponse.json({ error: "Your rider application is already on file." }, { status: 409 });
   if (document.size > 10 * 1024 * 1024 || !["image/jpeg","image/png","image/webp","application/pdf"].includes(document.type)) {
     return NextResponse.json({ error: "Identity document must be JPG, PNG, WebP or PDF up to 10 MB." }, { status: 400 });
   }
-  const extension = document.name.split(".").pop()?.toLowerCase() || "pdf";
+  const bytes = new Uint8Array(await document.arrayBuffer());
+  const isJpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const isPng = bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
+  const isWebp = bytes.length >= 12 && String.fromCharCode(...bytes.slice(0,4)) === "RIFF" && String.fromCharCode(...bytes.slice(8,12)) === "WEBP";
+  const isPdf = bytes.length >= 5 && String.fromCharCode(...bytes.slice(0,5)) === "%PDF-";
+  const validContent = (document.type === "image/jpeg" && isJpeg) ||
+    (document.type === "image/png" && isPng) ||
+    (document.type === "image/webp" && isWebp) ||
+    (document.type === "application/pdf" && isPdf);
+  if (!validContent) return NextResponse.json({ error: "The identity document content does not match its file type." }, { status: 400 });
+  const extension = document.type === "image/jpeg" ? "jpg" : document.type === "image/png" ? "png" : document.type === "image/webp" ? "webp" : "pdf";
   const documentPath = `${ctx.user.id}/rider/${crypto.randomUUID()}.${extension}`;
   const { error: uploadError } = await ctx.admin.storage.from("vendor-verification")
     .upload(documentPath, document, { contentType: document.type, upsert: false });
