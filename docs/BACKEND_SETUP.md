@@ -42,7 +42,7 @@ Email confirmation should remain enabled. The account page supports email/passwo
 
 ## Remaining before public launch
 
-The live catalogue can read active products from Supabase. Customer sign-in/sign-up and vendor applications are connected. The admin vendor review page and verified-vendor product submission flow are now implemented. Still required: secure admin allowlist configuration, vendor identity/document checks, cart persistence, secure checkout, payment provider selection and webhook verification, refunds/disputes, delivery workflows, restaurant ordering, spare-parts compatibility/request flow, rate limits, legal/privacy review, end-to-end tests and deployment.
+The live catalogue can read active products from Supabase. Customer sign-in/sign-up and vendor applications are connected. Applicants may upload a private government ID or CAC document; administrators receive a short-lived signed link for review. The admin vendor review page and verified-vendor product submission flow are now implemented. Still required: secure admin allowlist configuration, vendor identity/document checks, cart persistence, secure checkout, payment provider selection and webhook verification, refunds/disputes, delivery workflows, restaurant ordering, spare-parts compatibility/request flow, rate limits, legal/privacy review, end-to-end tests and deployment.
 
 
 ## Payment provider decision
