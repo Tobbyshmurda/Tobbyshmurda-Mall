@@ -5,38 +5,65 @@ import { createClient } from "@supabase/supabase-js";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
+function safeHexEqual(expectedHex: string, suppliedHex: string) {
+  if (!/^[0-9a-f]{128}$/i.test(suppliedHex)) return false;
+  const expected = Buffer.from(expectedHex, "hex");
+  const supplied = Buffer.from(suppliedHex, "hex");
+  return expected.length === supplied.length && timingSafeEqual(expected, supplied);
+}
+
+function verifySigningSecret(header: string, rawBody: string, secret: string) {
+  const parts = header.split(",");
+  let timestamp: number | undefined;
+  const signatures: string[] = [];
+  for (const part of parts) {
+    const [key, ...rest] = part.trim().split("=");
+    const value = rest.join("=").trim();
+    if (key === "t" && /^\\d+$/.test(value)) timestamp = Number(value);
+    if (key === "v1") {
+      const separator = value.indexOf(":");
+      if (separator >= 0) signatures.push(value.slice(separator + 1));
+    }
+  }
+  if (!timestamp || Math.abs(Math.floor(Date.now() / 1000) - timestamp) > 300) return false;
+  const expected = createHmac("sha512", secret)
+    .update(`${timestamp}.${rawBody}`)
+    .digest("hex");
+  return signatures.some(signature => safeHexEqual(expected, signature));
+}
+
+function verifyLegacySignature(header: string, rawBody: string, secret: string) {
+  const expected = createHmac("sha512", secret).update(rawBody).digest("hex");
+  return safeHexEqual(expected, header.trim());
+}
+
 export async function POST(request: Request) {
-  const secret = process.env.PAYSTACK_WEBHOOK_SECRET;
+  const webhookSecret = process.env.PAYSTACK_WEBHOOK_SECRET;
+  const apiSecret = process.env.PAYSTACK_SECRET_KEY;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseSecret = process.env.SUPABASE_SECRET_KEY;
-  if (!secret || !supabaseUrl || !supabaseSecret) {
+  if ((!webhookSecret && !apiSecret) || !supabaseUrl || !supabaseSecret) {
     return NextResponse.json({ error: "Webhook is not configured." }, { status: 503 });
   }
 
-  const signature = request.headers.get("x-paystack-signature") || "";
   const rawBody = await request.text();
-  const expected = createHmac("sha512", secret).update(rawBody).digest("hex");
-  const suppliedBuffer = Buffer.from(signature, "utf8");
-  const expectedBuffer = Buffer.from(expected, "utf8");
-  if (suppliedBuffer.length !== expectedBuffer.length || !timingSafeEqual(suppliedBuffer, expectedBuffer)) {
-    return NextResponse.json({ error: "Invalid webhook signature." }, { status: 401 });
+  const signingHeader = request.headers.get("paystack-signature");
+  const legacyHeader = request.headers.get("x-paystack-signature");
+  const valid = signingHeader && webhookSecret
+    ? verifySigningSecret(signingHeader, rawBody, webhookSecret)
+    : Boolean(legacyHeader && apiSecret && verifyLegacySignature(legacyHeader, rawBody, apiSecret));
+  if (!valid) {
+    return NextResponse.json({ error: "Invalid or expired webhook signature." }, { status: 401 });
   }
 
   let event: {
     event?: string;
-    data?: {
-      reference?: string;
-      amount?: number;
-      currency?: string;
-      status?: string;
-    };
+    data?: { reference?: string; amount?: number; currency?: string; status?: string };
   };
   try { event = JSON.parse(rawBody); }
   catch { return NextResponse.json({ error: "Invalid webhook payload." }, { status: 400 }); }
 
-  if (event.event !== "charge.success") {
-    return NextResponse.json({ received: true });
-  }
+  if (event.event !== "charge.success") return NextResponse.json({ received: true });
 
   const reference = event.data?.reference;
   const amount = event.data?.amount;
@@ -54,7 +81,6 @@ export async function POST(request: Request) {
     p_currency: currency
   });
   if (error) {
-    // Non-2xx lets Paystack retry if the database is temporarily unavailable.
     console.error("Paystack reconciliation failed", { reference, message: error.message });
     return NextResponse.json({ error: "Payment reconciliation failed." }, { status: 500 });
   }
