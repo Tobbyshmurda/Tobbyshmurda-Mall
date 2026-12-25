@@ -8,7 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 type User = { id: string; email?: string };
 type Vendor = { id: string; business_name: string; verification_status: string };
 type Category = { id: string; name: string; department_slug: string };
-type ProductRow = { id:string; name:string; status:string; price_kobo:number; created_at:string; stock_quantity:number; condition:string|null; food_quantity:number|null; food_unit:string|null };
+type ProductRow = { id:string; name:string; status:string; price_kobo:number; wholesale_price_kobo:number|null; wholesale_minimum_quantity:number|null; sale_mode:string; created_at:string; stock_quantity:number; condition:string|null; food_quantity:number|null; food_unit:string|null };
 
 const departments = [
   ["fashion","Fashion"],["phones-tablets","Phones & tablets"],["computers","Computers"],
@@ -61,7 +61,7 @@ export default function VendorDashboard() {
   useEffect(() => {
     if (!vendor) { setProductRows([]); return; }
     const supabase=createClient();
-    supabase.from("products").select("id,name,status,price_kobo,created_at,stock_quantity,condition,food_quantity,food_unit").eq("vendor_id",vendor.id).order("created_at",{ascending:false})
+    supabase.from("products").select("id,name,status,price_kobo,wholesale_price_kobo,wholesale_minimum_quantity,sale_mode,created_at,stock_quantity,condition,food_quantity,food_unit").eq("vendor_id",vendor.id).order("created_at",{ascending:false})
       .then(({data}) => setProductRows((data||[]) as ProductRow[]));
   },[vendor]);
 
@@ -161,7 +161,7 @@ export default function VendorDashboard() {
           <label className="vendor-photo-label">Product photo<input id="vendor-product-photo" required type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>setImageFile(e.target.files?.[0]||null)}/><small><ImagePlus size={14}/> JPG, PNG, WebP or AVIF · max 5 MB</small></label>
           <button className="vendor-primary" disabled={busy||!categoryId}>{busy?"Submitting product...":"Submit for review"} <span>→</span></button>
         </form>
-        <div className="vendor-listings"><div className="vendor-listings-head"><h3>Your listings</h3><span>{productRows.length} total</span></div>{productRows.length===0?<p className="vendor-list-empty">Your submitted products will appear here.</p>:productRows.map(product=><div className="vendor-list-row" key={product.id}><div><b>{product.name}</b><small>{product.food_quantity?`${product.food_quantity} ${product.food_unit} · `:""}₦{(product.price_kobo/100).toLocaleString("en-NG")} · {new Date(product.created_at).toLocaleDateString("en-NG")}</small></div><span className={"vendor-product-status status-"+product.status}>{product.status.replace("_"," ")}</span>{["draft","rejected"].includes(product.status)&&<button disabled={!!deletingId} onClick={()=>deleteDraft(product.id)}>{deletingId===product.id?"Deleting...":"Delete draft"}</button>}</div>)}</div>
+        <div className="vendor-listings"><div className="vendor-listings-head"><h3>Your listings</h3><span>{productRows.length} total</span></div>{productRows.length===0?<p className="vendor-list-empty">Your submitted products will appear here.</p>:productRows.map(product=><div className="vendor-list-row" key={product.id}><div><b>{product.name}</b><small>{product.food_quantity?`${product.food_quantity} ${product.food_unit} · `:""}₦{(product.price_kobo/100).toLocaleString("en-NG")}{product.wholesale_price_kobo?" · Wholesale ₦"+(product.wholesale_price_kobo/100).toLocaleString("en-NG")+" from "+product.wholesale_minimum_quantity:""} · {new Date(product.created_at).toLocaleDateString("en-NG")}</small></div><span className={"vendor-product-status status-"+product.status}>{product.status.replace("_"," ")}</span>{["draft","rejected"].includes(product.status)&&<button disabled={!!deletingId} onClick={()=>deleteDraft(product.id)}>{deletingId===product.id?"Deleting...":"Delete draft"}</button>}</div>)}</div>
       </div>}
     </section>
     <footer className="vendor-footer">Tobbyshmurda Mall · Seller Studio</footer>
