@@ -37,7 +37,7 @@ Open http://localhost:3000.
 - Product search, New/Fairly Used filters, sample catalogue fallback and live active-product loading from the Mall Supabase project.
 - Product details, saved-item and in-memory cart interactions.
 - Customer email/password sign-up and sign-in.
-- Vendor application form; applications are created with pending verification status.
+- Vendor application form with optional private government ID / CAC document upload; applications are created with pending verification status.
 - Restricted admin vendor-review page, protected by a server-side email allowlist.
 - Verified-vendor Seller Studio with category-aware product submission, food quantity/unit fields, image upload and moderation queue.
 - Supabase database foundation with 11 tables and Row Level Security.
