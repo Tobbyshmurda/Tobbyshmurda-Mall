@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 async function getAdminClient() {
   const requestClient = await createRequestClient();
   const { data: { user }, error } = await requestClient.auth.getUser();
-  if (error || !user?.email) {
+  if (error || !user?.email || !user.email_confirmed_at) {
     return { response: NextResponse.json({ error: "Sign in required." }, { status: 401 }) };
   }
 
