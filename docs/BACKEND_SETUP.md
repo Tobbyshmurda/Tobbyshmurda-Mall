@@ -9,7 +9,7 @@ Tobbyshmurda Mall now has its own dedicated Supabase project under the Tobbyshmu
 
 ## Database state
 
-The marketplace schema and initial seed data have been applied to the dedicated Mall database. For a fresh Mall environment, apply `supabase/schema.sql` and then `supabase/seed.sql`; the schema file includes the current checkout/payment functions. The timestamped files in `supabase/migrations/` document incremental changes already applied to the existing Mall project—do not replay them after applying the complete baseline schema. It contains 15 core tables, 10 departments and 35 starter categories. Row Level Security is enabled on all 14 core tables; payment, refund, rider, delivery-assignment and spare-parts fitment-enquiry records are server-managed.
+The marketplace schema and initial seed data have been applied to the dedicated Mall database. For a fresh Mall environment, apply `supabase/schema.sql` and then `supabase/seed.sql`; the schema file includes the current checkout/payment functions. The timestamped files in `supabase/migrations/` document incremental changes already applied to the existing Mall project—do not replay them after applying the complete baseline schema. It contains 15 core tables, 10 departments and 35 starter categories. Row Level Security is enabled on all 15 core tables; payment, refund, rider, delivery-assignment and spare-parts fitment-enquiry records are server-managed.
 
 The storage buckets are:
 - `product-images` — public product photos, vendor uploads restricted to verified vendors.
