@@ -35,7 +35,7 @@ export default function CustomerOrdersPage() {
       }
       const { data, error: queryError } = await supabase.from("orders")
         .select("id,order_number,status,total_kobo,created_at,order_items(product_name_snapshot,quantity,unit_price_kobo,line_total_kobo),fulfilments(delivery_mode,status,carrier_name,tracking_reference,dispatched_at,delivered_at)")
-        .order("created_at", { ascending: false }).limit(50);
+        .eq("customer_id", user.id).order("created_at", { ascending: false }).limit(50);
       if (!active) return;
       if (queryError) setError("We could not load your order history. Please try again.");
       setOrders((data || []) as Order[]);
