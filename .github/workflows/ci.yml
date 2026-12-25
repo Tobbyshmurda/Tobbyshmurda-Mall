@@ -18,6 +18,8 @@ jobs:
           node-version: 22.19.0
       - name: Install dependencies
         run: npm install
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
       - name: Type-check
         run: npm run lint
       - name: Build production application
