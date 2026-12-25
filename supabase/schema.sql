@@ -1132,6 +1132,13 @@ create policy "Rider profiles are server-managed"
 create policy "Delivery assignments are server-managed"
   on public.delivery_assignments for all to anon, authenticated using (false) with check (false);
 
+create policy part_fitment_requests_deny_client_access
+  on public.part_fitment_requests for all to anon, authenticated
+  using (false) with check (false);
+
+create index if not exists delivery_assignments_assigned_by_idx
+  on public.delivery_assignments(assigned_by);
+
 -- Atomic rider, fulfilment and order delivery updates.
 create or replace function public.update_rider_delivery(
   p_assignment_id uuid,
