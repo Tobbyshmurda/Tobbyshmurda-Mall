@@ -63,6 +63,7 @@ create table if not exists public.products (
   slug text not null,
   description text not null,
   brand text,
+  compatibility_details jsonb check (compatibility_details is null or jsonb_typeof(compatibility_details) = 'object'),
   condition text check (condition in ('new', 'fairly_used')),
   price_kobo bigint not null check (price_kobo > 0),
   compare_at_price_kobo bigint check (compare_at_price_kobo is null or compare_at_price_kobo > price_kobo),
