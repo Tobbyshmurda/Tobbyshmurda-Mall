@@ -328,7 +328,8 @@ for select to authenticated using (
   or exists (select 1 from public.vendor_profiles v where v.id = vendor_id and v.user_id = (select auth.uid()))
 );
 
--- No client-side insert/update policies for orders, payments, or fulfilments.
+-- Orders, payment records (including raw provider payloads), and fulfilments are server-managed.
+-- No client-side insert/update/select policies for payments.
 -- Checkout, payment verification/webhooks, refunds and delivery state transitions
 -- must run in trusted server-side code using validated inputs and private secrets.
 
