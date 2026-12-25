@@ -130,6 +130,7 @@ export default function AccountPage() {
             <p className="account-small">By continuing, you agree to use the marketplace responsibly. Keep your password private.</p>
           </> : <>
             <div className="account-signed"><BadgeCheck size={20}/><div><b>Signed in</b><small>{user.email}</small></div><button onClick={signOut}>Sign out</button></div>\n            <Link className="vendor-status-link" href="/account/orders">View my orders →</Link>
+            <Link className="vendor-status-link" href="/account/fitment-requests">View fitment enquiries →</Link>
             {vendorStatus ? <div className="vendor-status"><BadgeCheck size={22}/><b>Vendor application: {vendorStatus.replace("_", " ")}</b><p>{vendorStatus === "verified" ? "Your seller account is approved. You can now submit products for review." : "Your seller profile is on file. Product publishing becomes available after the marketplace team verifies your account."}</p>{vendorStatus === "verified" && <a className="vendor-status-link" href="/vendor">Open Seller Studio →</a>}</div> : <><h2>Apply to become a vendor</h2><p className="account-panel-copy">Applications are reviewed before a seller can publish products or accept orders.</p>
             <form className="account-form" onSubmit={applyAsVendor}>
               <label>Business / store name<input required value={businessName} onChange={e => setBusinessName(e.target.value)} placeholder="Your shop or business name"/></label>
