@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/client";
 type User = { id: string; email?: string };
 type Vendor = { id: string; business_name: string; verification_status: string };
 type Category = { id: string; name: string; department_slug: string };
+type ProductRow = { id:string; name:string; status:string; price_kobo:number; created_at:string; stock_quantity:number; condition:string|null; food_quantity:number|null; food_unit:string|null };
 
 const departments = [
   ["fashion","Fashion"],["phones-tablets","Phones & tablets"],["computers","Computers"],
@@ -22,6 +23,8 @@ export default function VendorDashboard() {
   const [loading,setLoading] = useState(true);
   const [department,setDepartment] = useState("fashion");
   const [categories,setCategories] = useState<Category[]>([]);
+  const [productRows,setProductRows] = useState<ProductRow[]>([]);
+  const [deletingId,setDeletingId] = useState("");
   const [categoryId,setCategoryId] = useState("");
   const [name,setName] = useState("");
   const [description,setDescription] = useState("");
@@ -52,6 +55,13 @@ export default function VendorDashboard() {
     supabase.from("vendor_profiles").select("id,business_name,verification_status").eq("user_id",user.id).maybeSingle()
       .then(({data}) => setVendor(data as Vendor|null));
   },[user]);
+
+  useEffect(() => {
+    if (!vendor) { setProductRows([]); return; }
+    const supabase=createClient();
+    supabase.from("products").select("id,name,status,price_kobo,created_at,stock_quantity,condition,food_quantity,food_unit").eq("vendor_id",vendor.id).order("created_at",{ascending:false})
+      .then(({data}) => setProductRows((data||[]) as ProductRow[]));
+  },[vendor]);
 
   useEffect(() => {
     const supabase=createClient();
@@ -91,6 +101,8 @@ export default function VendorDashboard() {
       const {error:reviewError}=await supabase.from("products").update({status:"pending_review"}).eq("id",product.id);
       if (reviewError) throw reviewError;
       setMessage("Product submitted for review. It will appear in the public catalogue only after the marketplace team approves it.");
+      const {data:updatedProducts}=await supabase.from("products").select("id,name,status,price_kobo,created_at,stock_quantity,condition,food_quantity,food_unit").eq("vendor_id",vendor.id).order("created_at",{ascending:false});
+      setProductRows((updatedProducts||[]) as ProductRow[]);
       setName("");setDescription("");setPrice("");setStock("1");setFoodQuantity("1");setImageFile(null);
       const input=document.getElementById("vendor-product-photo") as HTMLInputElement|null;
       if(input) input.value="";
@@ -99,6 +111,16 @@ export default function VendorDashboard() {
       if (productId) await supabase.from("products").delete().eq("id",productId);
       setError(e instanceof Error?e.message:"We couldn't submit this product.");
     } finally { setBusy(false); }
+  }
+
+  async function deleteDraft(productId:string) {
+    if (!vendor) return;
+    setDeletingId(productId);setError("");
+    const supabase=createClient();
+    const {error:deleteError}=await supabase.from("products").delete().eq("id",productId).eq("vendor_id",vendor.id);
+    if (deleteError) setError(deleteError.message);
+    else setProductRows(rows=>rows.filter(row=>row.id!==productId));
+    setDeletingId("");
   }
 
   if (loading) return <main className="vendor-page"><p>Loading your seller account...</p></main>;
@@ -134,6 +156,7 @@ export default function VendorDashboard() {
           <label className="vendor-photo-label">Product photo<input id="vendor-product-photo" required type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>setImageFile(e.target.files?.[0]||null)}/><small><ImagePlus size={14}/> JPG, PNG, WebP or AVIF · max 5 MB</small></label>
           <button className="vendor-primary" disabled={busy||!categoryId}>{busy?"Submitting product...":"Submit for review"} <span>→</span></button>
         </form>
+        <div className="vendor-listings"><div className="vendor-listings-head"><h3>Your listings</h3><span>{productRows.length} total</span></div>{productRows.length===0?<p className="vendor-list-empty">Your submitted products will appear here.</p>:productRows.map(product=><div className="vendor-list-row" key={product.id}><div><b>{product.name}</b><small>{product.food_quantity?`${product.food_quantity} ${product.food_unit} · `:""}₦{(product.price_kobo/100).toLocaleString("en-NG")} · {new Date(product.created_at).toLocaleDateString("en-NG")}</small></div><span className={"vendor-product-status status-"+product.status}>{product.status.replace("_"," ")}</span>{product.status==="draft"&&<button disabled={!!deletingId} onClick={()=>deleteDraft(product.id)}>{deletingId===product.id?"Deleting...":"Delete draft"}</button>}</div>)}</div>
       </div>}
     </section>
     <footer className="vendor-footer">Tobbyshmurda Mall · Seller Studio</footer>
