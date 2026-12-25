@@ -45,7 +45,7 @@ export default function VendorReviewPage() {
   return <main className="admin-page">
     <header className="admin-top"><Link href="/"><ArrowLeft size={16}/> Back to the mall</Link><span>tobbyshmurda<span>mall.</span></span></header>
     <section className="admin-wrap">
-      <div className="admin-heading"><div className="admin-kicker"><ShieldCheck size={15}/> MARKETPLACE OPERATIONS</div><h1>Vendor review</h1><p>Review seller applications and approve only businesses that meet marketplace requirements.</p><nav className="admin-switch"><span>Vendor applications</span><Link href="/admin/products">Product review</Link></nav></div>
+      <div className="admin-heading"><div className="admin-kicker"><ShieldCheck size={15}/> MARKETPLACE OPERATIONS</div><h1>Vendor review</h1><p>Review seller applications and approve only businesses that meet marketplace requirements.</p><nav className="admin-switch"><span>Vendor applications</span><Link href="/admin/products">Product review</Link><Link href="/admin/orders">Orders</Link></nav></div>
       {message&&<div className="admin-message">{message}</div>}{error&&<div className="admin-error">{error}</div>}
       {loading?<p className="admin-empty">Loading vendor applications...</p>:vendors.length===0?<div className="admin-empty"><Store size={28}/><b>No vendor applications found</b><span>New applications will appear here once customers apply to sell.</span><button onClick={load}>Refresh</button></div>:
       <div className="admin-vendor-list">{vendors.map(v=><article className="admin-vendor-card" key={v.id}>
