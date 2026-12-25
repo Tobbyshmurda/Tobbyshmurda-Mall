@@ -52,28 +52,18 @@ export async function PATCH(request:Request) {
     const {error:uploadError}=await ctx.admin.storage.from("delivery-proofs").upload(proofPath,proof,{contentType:proof.type,upsert:false});
     if(uploadError)return NextResponse.json({error:"Could not store delivery proof."},{status:500});
   }
-  const now=new Date().toISOString();
-  const update:Record<string,unknown>={status,rider_note:note||null,updated_at:now};
-  if(status==="picked_up")update.picked_up_at=now;
-  if(status==="in_transit")update.dispatched_at=now;
-  if(status==="delivered"){update.delivered_at=now;update.proof_of_delivery_path=proofPath;}
-  const {data:updated,error:updateError}=await ctx.admin.from("delivery_assignments").update(update).eq("id",current.id).eq("rider_id",ctx.rider.id).eq("status",current.status).select("id,status,picked_up_at,dispatched_at,delivered_at").maybeSingle();
-  if(updateError||!updated){if(proofPath)await ctx.admin.storage.from("delivery-proofs").remove([proofPath]);return NextResponse.json({error:"Delivery changed in another request. Refresh and try again."},{status:409});}
-  const fulfilmentStatus=status==="picked_up"?"ready_for_pickup":status==="in_transit"?"in_transit":status==="delivered"?"delivered":status;
-  const fulfilmentUpdate:Record<string,unknown>={status:fulfilmentStatus};
-  if(status==="in_transit")fulfilmentUpdate.dispatched_at=now;
-  if(status==="delivered"){fulfilmentUpdate.delivered_at=now;fulfilmentUpdate.proof_of_delivery_path=proofPath;}
-  const {error:fulfilmentUpdateError}=await ctx.admin.from("fulfilments").update(fulfilmentUpdate).eq("id",current.fulfilment_id).eq("delivery_mode","platform");
-  if(fulfilmentUpdateError)return NextResponse.json({error:"Delivery status saved but order status sync failed. Contact support."},{status:500});
-  const {data:fulfilment}=await ctx.admin.from("fulfilments").select("order_id").eq("id",current.fulfilment_id).single();
-  if(fulfilment){
-    const {data:all}=await ctx.admin.from("fulfilments").select("status").eq("order_id",fulfilment.order_id);
-    const statuses=(all||[]).map(x=>x.status);
-    let orderStatus:string|null=null;
-    if(statuses.length&&statuses.every(x=>x==="delivered"))orderStatus="delivered";
-    else if(statuses.length&&statuses.every(x=>x==="in_transit"||x==="delivered"))orderStatus="shipped";
-    else if(statuses.some(x=>x==="in_transit"||x==="delivered"))orderStatus="partially_fulfilled";
-    if(orderStatus)await ctx.admin.from("orders").update({status:orderStatus,updated_at:now}).eq("id",fulfilment.order_id);
+  const {data:updated,error:updateError}=await ctx.admin.rpc("update_rider_delivery",{
+    p_assignment_id:current.id,
+    p_rider_id:ctx.rider.id,
+    p_expected_status:current.status,
+    p_next_status:status,
+    p_rider_note:note,
+    p_proof_path:proofPath
+  });
+  if(updateError||!updated){
+    if(proofPath)await ctx.admin.storage.from("delivery-proofs").remove([proofPath]);
+    console.error("Atomic rider delivery update failed",{assignmentId:current.id,message:updateError?.message});
+    return NextResponse.json({error:"Could not update delivery. Refresh and try again."},{status:409});
   }
   return NextResponse.json({assignment:updated});
 }
