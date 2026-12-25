@@ -102,7 +102,17 @@ export async function PATCH(request: Request) {
   const now = new Date().toISOString();
   let proofPath: string | null = null;
   if (proofFile) {
-    const extension = proofFile.name.split(".").pop()?.toLowerCase() || "pdf";
+    const bytes = new Uint8Array(await proofFile.arrayBuffer());
+    const isJpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+    const isPng = bytes.length >= 8 && [137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v);
+    const isWebp = bytes.length >= 12 && String.fromCharCode(...bytes.slice(0,4)) === "RIFF" && String.fromCharCode(...bytes.slice(8,12)) === "WEBP";
+    const isPdf = bytes.length >= 5 && String.fromCharCode(...bytes.slice(0,5)) === "%PDF-";
+    const validContent = (proofFile.type === "image/jpeg" && isJpeg) ||
+      (proofFile.type === "image/png" && isPng) ||
+      (proofFile.type === "image/webp" && isWebp) ||
+      (proofFile.type === "application/pdf" && isPdf);
+    if (!validContent) return NextResponse.json({ error: "The proof content does not match its file type." }, { status: 400 });
+    const extension = proofFile.type === "image/jpeg" ? "jpg" : proofFile.type === "image/png" ? "png" : proofFile.type === "image/webp" ? "webp" : "pdf";
     proofPath = `${context.user.id}/${current.id}/${crypto.randomUUID()}.${extension}`;
     const { error: uploadError } = await context.admin.storage.from("delivery-proofs")
       .upload(proofPath, proofFile, { contentType: proofFile.type, upsert: false });
