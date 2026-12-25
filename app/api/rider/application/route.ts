@@ -43,7 +43,8 @@ export async function POST(request: Request) {
   if (!full_name || !phone || !state || !city || !["motorcycle","car","van","bicycle","other"].includes(vehicle_type) || !document) {
     return NextResponse.json({ error: "Complete all fields and upload a valid identity document." }, { status: 400 });
   }
-  const { data: existing } = await ctx.admin.from("rider_profiles").select("verification_status,verification_document_path").eq("user_id",ctx.user.id).maybeSingle();
+  const { data: existing, error: existingError } = await ctx.admin.from("rider_profiles").select("verification_status,verification_document_path").eq("user_id",ctx.user.id).maybeSingle();
+  if (existingError) return NextResponse.json({ error: "Could not verify your existing rider application." }, { status: 500 });
   if (existing && existing.verification_status !== "rejected") return NextResponse.json({ error: "Your rider application is already on file." }, { status: 409 });
   if (document.size > 10 * 1024 * 1024 || !["image/jpeg","image/png","image/webp","application/pdf"].includes(document.type)) {
     return NextResponse.json({ error: "Identity document must be JPG, PNG, WebP or PDF up to 10 MB." }, { status: 400 });
@@ -71,6 +72,9 @@ export async function POST(request: Request) {
     await ctx.admin.storage.from("vendor-verification").remove([documentPath]);
     return NextResponse.json({ error: "Could not submit rider application." }, { status: 500 });
   }
-  if (error) return NextResponse.json({ error: "Could not submit rider application." }, { status: 500 });
+  if (existing?.verification_document_path && existing.verification_document_path !== documentPath) {
+    const { error: cleanupError } = await ctx.admin.storage.from("vendor-verification").remove([existing.verification_document_path]);
+    if (cleanupError) console.error("Rider application replaced but old private document cleanup failed.", cleanupError);
+  }
   return NextResponse.json({ rider:data }, { status: 201 });
 }
