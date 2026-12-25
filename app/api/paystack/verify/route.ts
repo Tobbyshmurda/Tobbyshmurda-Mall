@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export async function GET(request: Request) {
   const requestClient = await createRequestClient();
   const { data: { user }, error: authError } = await requestClient.auth.getUser();
-  if (authError || !user) {
+  if (authError || !user?.email_confirmed_at) {
     return NextResponse.json({ error: "Sign in to verify your order." }, { status: 401 });
   }
 
