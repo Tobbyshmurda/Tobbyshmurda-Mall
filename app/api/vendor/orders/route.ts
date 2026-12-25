@@ -32,7 +32,7 @@ export async function GET() {
 
   const orders = await Promise.all((fulfilments || []).map(async fulfilment => {
     const [{ data: order }, { data: items }] = await Promise.all([
-      context.admin.from("orders").select("order_number,delivery_address,total_kobo,status,created_at")
+      context.admin.from("orders").select("order_number,delivery_address,status,created_at")
         .eq("id", fulfilment.order_id).maybeSingle(),
       context.admin.from("order_items").select("product_name_snapshot,quantity,unit_price_kobo,line_total_kobo")
         .eq("order_id", fulfilment.order_id).eq("vendor_id", context.vendor.id)
