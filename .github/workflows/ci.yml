@@ -22,3 +22,5 @@ jobs:
         run: npm run lint
       - name: Build production application
         run: npm run build
+      - name: Build Cloudflare Worker bundle
+        run: npm run build:cloudflare
