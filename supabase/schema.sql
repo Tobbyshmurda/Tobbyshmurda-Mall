@@ -244,7 +244,8 @@ for select to authenticated using (
 );
 create policy "Verified vendors can create products" on public.products
 for insert to authenticated with check (
-  exists (select 1 from public.vendor_profiles v
+  status in ('draft', 'pending_review')
+  and exists (select 1 from public.vendor_profiles v
     where v.id = vendor_id and v.user_id = (select auth.uid())
       and v.verification_status = 'verified')
 );
