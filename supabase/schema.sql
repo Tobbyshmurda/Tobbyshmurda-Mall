@@ -47,6 +47,8 @@ create table if not exists public.vendor_profiles (
   verification_status text not null default 'pending'
     check (verification_status in ('pending', 'under_review', 'verified', 'rejected', 'suspended')),
   verification_notes text,
+  verification_document_path text,
+  verification_document_name text,
   verified_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
