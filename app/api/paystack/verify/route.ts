@@ -58,7 +58,22 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "Payment verification is pending. Please refresh shortly." }, { status: 202 });
     }
     if (data.status !== "success") {
-      return NextResponse.json({ order: { order_number: order.order_number, status: order.status }, payment_status: data.status || "pending" });
+      // A terminal failed/abandoned transaction must release the order's active
+      // payment slot so the customer can safely start a fresh attempt.
+      if (data.status === "failed" || data.status === "abandoned") {
+        const { error: failedUpdateError } = await admin.from("payments")
+          .update({ status: "failed" })
+          .eq("id", payment.id)
+          .in("status", ["initialized", "pending"]);
+        if (failedUpdateError) {
+          console.error("Paystack failed-payment reconciliation failed", { reference, message: failedUpdateError.message });
+          return NextResponse.json({ error: "The payment failed, but we could not update its status. Please contact support before retrying." }, { status: 500 });
+        }
+      }
+      return NextResponse.json({
+        order: { order_number: order.order_number, status: order.status },
+        payment_status: data.status || "pending"
+      });
     }
     if (data.amount !== payment.amount_kobo || data.currency !== payment.currency) {
       return NextResponse.json({ error: "The verified payment amount does not match this order." }, { status: 409 });
