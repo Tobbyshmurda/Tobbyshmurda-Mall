@@ -38,6 +38,8 @@ Open http://localhost:3000.
 - Product details, saved-item and in-memory cart interactions.
 - Customer email/password sign-up and sign-in.
 - Vendor application form; applications are created with pending verification status.
+- Restricted admin vendor-review page, protected by a server-side email allowlist.
+- Verified-vendor Seller Studio with category-aware product submission, food quantity/unit fields, image upload and moderation queue.
 - Supabase database foundation with 11 tables and Row Level Security.
 - Ten departments and 35 starter categories.
 - Product image, private vendor verification and private delivery-proof storage buckets.
@@ -45,7 +47,7 @@ Open http://localhost:3000.
 
 ## Not yet production-ready
 
-The storefront is still in a build phase. The fallback catalogue is demo content when no approved active products exist. Cart and saved items are currently local-only. There is no admin approval dashboard, product listing workflow, payment processing, trusted checkout, delivery tracking, dispute/refund handling, restaurant order workflow or complete spare-parts compatibility/request system yet. Do not accept real orders or payments until those are implemented and end-to-end tested.
+The storefront is still in a build phase. The fallback catalogue is demo content when no approved active products exist. Cart and saved items are currently local-only. Cart and saved items are currently local-only. Payment processing, trusted checkout, delivery tracking, dispute/refund handling, restaurant order workflow and complete spare-parts compatibility/request system are not yet implemented. Admin access still needs the administrator email allowlist configured in the hosting environment. Do not accept real orders or payments until those are implemented and end-to-end tested.
 
 ## Security
 
