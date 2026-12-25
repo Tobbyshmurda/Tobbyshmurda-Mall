@@ -1,0 +1,66 @@
+-- Reconcile successful Paystack charges exactly once and decrement inventory atomically.
+create or replace function public.finalize_paystack_payment(
+  p_reference text,
+  p_amount_kobo bigint,
+  p_currency text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_payment public.payments%rowtype;
+  v_item record;
+begin
+  select * into v_payment from public.payments
+    where provider = 'paystack' and provider_reference = p_reference
+    for update;
+  if not found then
+    raise exception 'Payment reference not found' using errcode = 'P0002';
+  end if;
+
+  if v_payment.status = 'successful' then
+    return true;
+  end if;
+  if v_payment.status not in ('pending','initialized') then
+    raise exception 'Payment is not eligible for successful reconciliation';
+  end if;
+  if v_payment.amount_kobo <> p_amount_kobo or v_payment.currency <> p_currency then
+    raise exception 'Payment amount or currency mismatch';
+  end if;
+
+  perform 1 from public.orders
+    where id = v_payment.order_id and status = 'awaiting_payment'
+    for update;
+  if not found then
+    raise exception 'Order is not awaiting payment';
+  end if;
+
+  for v_item in
+    select product_id, quantity from public.order_items
+    where order_id = v_payment.order_id and product_id is not null
+  loop
+    update public.products
+      set stock_quantity = stock_quantity - v_item.quantity::integer,
+          updated_at = now()
+      where id = v_item.product_id
+        and stock_quantity >= v_item.quantity
+        and status = 'active';
+    if not found then
+      raise exception 'Insufficient stock to fulfil this order';
+    end if;
+  end loop;
+
+  update public.payments
+    set status = 'successful', verified_at = now()
+    where id = v_payment.id;
+  update public.orders
+    set status = 'paid', updated_at = now()
+    where id = v_payment.order_id;
+  return true;
+end;
+$$;
+
+revoke all on function public.finalize_paystack_payment(text,bigint,text) from public, anon, authenticated;
+grant execute on function public.finalize_paystack_payment(text,bigint,text) to service_role;
