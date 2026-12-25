@@ -16,7 +16,7 @@ type Order = {
   status: string;
   created_at: string;
   order_items: Array<{ product_name_snapshot: string; quantity: number; unit_price_kobo: number; line_total_kobo: number; vendor_profiles?: { business_name?: string } | null }>;
-  payments: Array<{ provider: string; provider_reference: string; status: string; amount_kobo: number; verified_at: string | null }>;
+  payments: Array<{ provider: string; provider_reference: string; status: string; amount_kobo: number; verified_at: string | null; refunds?: Array<{ id: string; provider_refund_reference: string; status: string; amount_kobo: number; reason: string }> }>;
 };
 
 const money = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
@@ -24,7 +24,7 @@ const money = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("e
 export default function AdminOrdersPage() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState("");\n  const [message, setMessage] = useState("");\n  const [refundBusy, setRefundBusy] = useState("");
 
   async function load() {
     setLoading(true); setError("");
@@ -38,7 +38,7 @@ export default function AdminOrdersPage() {
     } finally { setLoading(false); }
   }
 
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, []);\n\n  async function issueRefund(order: Order) {\n    if (!window.confirm("Issue a full refund for " + order.order_number + "? This sends a real refund request to Paystack.")) return;\n    setRefundBusy(order.id); setError(""); setMessage("");\n    try {\n      const response = await fetch("/api/admin/refunds", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ orderId: order.id, reason: "Stock unavailable after payment confirmation" }) });\n      const body = await response.json();\n      if (!response.ok) throw new Error(body.error || "Could not initiate refund.");\n      setMessage(body.message || "Refund request submitted.");\n      await load();\n    } catch (e) { setError(e instanceof Error ? e.message : "Could not initiate refund."); }\n    finally { setRefundBusy(""); }\n  }
 
   return (
     <main className="admin-page">
@@ -50,7 +50,7 @@ export default function AdminOrdersPage() {
           <p>Review customer orders, payment reconciliation and delivery details. Do not fulfil disputed or unpaid orders.</p>
           <nav className="admin-switch"><Link href="/admin/vendors">Vendor applications</Link><Link href="/admin/products">Product review</Link><span>Orders</span></nav>
         </div>
-        {error && <div className="admin-error">{error}</div>}
+        {error && <div className="admin-error">{error}</div>}\n        {message && <div className="admin-message">{message}</div>}
         {loading ? <p className="admin-empty">Loading marketplace orders...</p> : orders.length ? (
           <div className="admin-vendor-list">
             {orders.map(order => (
@@ -77,6 +77,8 @@ export default function AdminOrdersPage() {
                   {order.payments?.map(payment => <span key={payment.provider_reference}>Payment: {payment.provider} · {payment.status} · {payment.provider_reference}</span>)}
                 </div>
                 {order.status === "disputed" && <div className="admin-error">Action required: payment captured but stock could not be deducted. Review and refund this order.</div>}
+                {order.payments?.flatMap(payment => payment.refunds || []).map(refund => <div className="admin-document" key={refund.id}>Refund {refund.provider_refund_reference}: {refund.status} · {money(refund.amount_kobo)}</div>)}
+                {order.status === "disputed" && order.payments?.some(payment => payment.status === "successful" && (!payment.refunds?.length || payment.refunds.every(refund => refund.status === "failed"))) && <div className="admin-actions"><button className="reject" disabled={!!refundBusy} onClick={() => issueRefund(order)}>{refundBusy === order.id ? "Submitting refund..." : "Issue full refund"}</button></div>}
                 {order.status === "awaiting_payment" && <div className="admin-document">Awaiting verified payment. Do not dispatch goods.</div>}
               </article>
             ))}
