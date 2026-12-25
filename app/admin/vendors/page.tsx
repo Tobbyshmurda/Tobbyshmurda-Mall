@@ -6,7 +6,7 @@ import { ArrowLeft, BadgeCheck, ShieldCheck, Store } from "lucide-react";
 
 type Vendor = {
   id:string; business_name:string; business_type:string; phone:string; state:string; city:string;
-  address:string|null; verification_status:string; verification_notes:string|null; created_at:string;
+  address:string|null; verification_status:string; verification_notes:string|null; verification_document_name:string|null; verification_document_url:string|null; created_at:string;
 };
 
 export default function VendorReviewPage() {
@@ -51,6 +51,7 @@ export default function VendorReviewPage() {
       <div className="admin-vendor-list">{vendors.map(v=><article className="admin-vendor-card" key={v.id}>
         <div className="admin-vendor-head"><div><small>{v.business_type==="registered_business"?"REGISTERED BUSINESS":"INDIVIDUAL SELLER"}</small><h2>{v.business_name}</h2></div><span className={"admin-status status-"+v.verification_status}>{v.verification_status.replace("_"," ")}</span></div>
         <div className="admin-vendor-details"><span>{v.phone}</span><span>{v.city}, {v.state}</span>{v.address&&<span>{v.address}</span>}<span>Applied {new Date(v.created_at).toLocaleDateString("en-NG")}</span></div>
+        <div className="admin-document">{v.verification_document_url?<a href={v.verification_document_url} target="_blank" rel="noreferrer">View private verification document: {v.verification_document_name||"Open file"} ↗</a>:<span>No verification document uploaded</span>}</div><div className="admin-vendor-details"></div>
         <label className="admin-notes">Review notes<textarea value={notes[v.id]??v.verification_notes??""} onChange={e=>setNotes(current=>({...current,[v.id]:e.target.value}))} placeholder="Optional notes for the review record"/></label>
         <div className="admin-actions"><button disabled={!!busyId} onClick={()=>review(v.id,"under_review")}>Mark under review</button><button className="approve" disabled={!!busyId} onClick={()=>review(v.id,"verified")}><BadgeCheck size={15}/> Approve vendor</button><button className="reject" disabled={!!busyId} onClick={()=>review(v.id,"rejected")}>Reject</button></div>
       </article>)}</div>}
