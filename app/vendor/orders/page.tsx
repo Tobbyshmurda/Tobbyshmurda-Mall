@@ -15,7 +15,6 @@ type VendorOrder = {
   order: {
     order_number: string;
     delivery_address: { recipient_name?: string; phone?: string; address_line?: string; landmark?: string; city?: string; state?: string };
-    total_kobo: number;
     status: string;
     created_at: string;
   } | null;
@@ -95,7 +94,7 @@ export default function VendorOrdersPage() {
         {loading ? <p className="admin-empty">Loading your orders...</p> : orders.length ? <div className="admin-vendor-list">
           {orders.map(order => <article className="admin-vendor-card" key={order.id}>
             <div className="admin-vendor-head"><div><small>{order.order?.order_number || "Marketplace order"}</small><h2>{order.order?.delivery_address?.recipient_name || "Customer"}</h2></div><span className="admin-status">{order.status.replaceAll("_"," ")}</span></div>
-            <div className="admin-vendor-details"><span>{order.order?.delivery_address?.phone}</span><span>{order.order?.delivery_address?.city}, {order.order?.delivery_address?.state}</span><strong>{money(order.order?.total_kobo || 0)}</strong></div>
+            <div className="admin-vendor-details"><span>{order.order?.delivery_address?.phone}</span><span>{order.order?.delivery_address?.city}, {order.order?.delivery_address?.state}</span><strong>{money(order.items.reduce((sum, item) => sum + item.line_total_kobo, 0))}</strong></div>
             <p className="admin-product-description">{[order.order?.delivery_address?.address_line,order.order?.delivery_address?.landmark].filter(Boolean).join(", ")}</p>
             <div className="vendor-listings">{order.items.map((item,index)=><div className="vendor-list-row" key={index}><div><b>{item.product_name_snapshot}</b><small>Quantity {item.quantity} · {money(item.unit_price_kobo)} each</small></div><strong>{money(item.line_total_kobo)}</strong></div>)}</div>
             <div className="vendor-listings">
