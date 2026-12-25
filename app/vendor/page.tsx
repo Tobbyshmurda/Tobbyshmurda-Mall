@@ -148,7 +148,7 @@ export default function VendorDashboard() {
       : !vendor ? <div className="vendor-card"><h2>No vendor application found</h2><p>Apply to become a seller first. All vendors are reviewed before they can publish products.</p><Link className="vendor-primary" href="/account">Apply to become a vendor <span>→</span></Link></div>
       : vendor.verification_status!=="verified" ? <div className="vendor-card vendor-pending"><BadgeCheck size={24}/><h2>Vendor verification: {vendor.verification_status.replace("_"," ")}</h2><p>Your application for <b>{vendor.business_name}</b> is on file. You can submit products after the marketplace team verifies your seller account.</p><Link href="/account">View account details</Link></div>
       : <div className="vendor-card">
-        <div className="vendor-welcome"><div><small>VERIFIED STORE</small><h2>{vendor.business_name}</h2></div><BadgeCheck size={25}/></div>
+        <div className="vendor-welcome"><div><small>VERIFIED STORE</small><h2>{vendor.business_name}</h2></div><Link className="vendor-status-link" href="/vendor/orders">Manage orders →</Link><BadgeCheck size={25}/></div>
         {message&&<div className="vendor-message">{message}</div>}{error&&<div className="vendor-error">{error}</div>}
         <h3>Submit a product</h3><p className="vendor-form-intro">New submissions enter review first. Only approved products appear in the public marketplace.</p>
         <form className="vendor-form" onSubmit={submitProduct}>
