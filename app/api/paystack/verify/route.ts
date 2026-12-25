@@ -69,11 +69,25 @@ export async function GET(request: Request) {
           console.error("Paystack failed-payment reconciliation failed", { reference, message: failedUpdateError.message });
           return NextResponse.json({ error: "The payment failed, but we could not update its status. Please contact support before retrying." }, { status: 500 });
         }
+        // A success webhook may have won the race while this request was
+        // reconciling a stale failed/abandoned verification response.
+        const { data: latestPayment, error: latestPaymentError } = await admin.from("payments")
+          .select("status").eq("id", payment.id).maybeSingle();
+        if (latestPaymentError) {
+          return NextResponse.json({ error: "We could not confirm the latest payment status. Please refresh shortly." }, { status: 503 });
+        }
+        if (latestPayment?.status !== "successful") {
+          return NextResponse.json({
+            order: { order_number: order.order_number, status: order.status },
+            payment_status: data.status || "pending"
+          });
+        }
+      } else {
+        return NextResponse.json({
+          order: { order_number: order.order_number, status: order.status },
+          payment_status: data.status || "pending"
+        });
       }
-      return NextResponse.json({
-        order: { order_number: order.order_number, status: order.status },
-        payment_status: data.status || "pending"
-      });
     }
     if (data.amount !== payment.amount_kobo || data.currency !== payment.currency) {
       return NextResponse.json({ error: "The verified payment amount does not match this order." }, { status: 409 });
