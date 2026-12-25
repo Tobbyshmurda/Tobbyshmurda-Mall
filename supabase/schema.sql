@@ -174,6 +174,12 @@ create index if not exists order_items_vendor_idx
   on public.order_items (vendor_id, order_id);
 create index if not exists fulfilments_order_idx
   on public.fulfilments (order_id, status);
+create index if not exists customer_addresses_user_idx on public.customer_addresses(user_id);
+create index if not exists fulfilments_vendor_idx on public.fulfilments(vendor_id);
+create index if not exists order_items_order_idx on public.order_items(order_id);
+create index if not exists order_items_product_idx on public.order_items(product_id);
+create index if not exists payments_order_idx on public.payments(order_id);
+create index if not exists products_category_idx on public.products(category_id);
 
 -- Keep category and product department assignments consistent.
 create or replace function public.check_product_category_department()
@@ -219,6 +225,9 @@ create trigger on_auth_user_created
 after insert on auth.users
 for each row execute function public.handle_new_user();
 
+-- The trigger can invoke this function; client roles cannot call it directly.
+revoke all on function public.handle_new_user() from public, anon, authenticated;
+
 alter table public.profiles enable row level security;
 alter table public.departments enable row level security;
 alter table public.categories enable row level security;
@@ -236,11 +245,11 @@ create policy "Active departments are public" on public.departments
 for select to anon, authenticated using (is_active = true);
 create policy "Active categories are public" on public.categories
 for select to anon, authenticated using (is_active = true);
-create policy "Active products are public" on public.products
-for select to anon, authenticated using (status = 'active');
-create policy "Product owners can view their products" on public.products
-for select to authenticated using (
-  exists (select 1 from public.vendor_profiles v where v.id = vendor_id and v.user_id = (select auth.uid()))
+create policy "Public products and vendor-owned drafts are visible" on public.products
+for select to anon, authenticated using (
+  status = 'active'
+  or exists (select 1 from public.vendor_profiles v
+    where v.id = vendor_id and v.user_id = (select auth.uid()))
 );
 create policy "Verified vendors can create products" on public.products
 for insert to authenticated with check (
@@ -249,14 +258,18 @@ for insert to authenticated with check (
     where v.id = vendor_id and v.user_id = (select auth.uid())
       and v.verification_status = 'verified')
 );
-create policy "Verified vendors can update their products" on public.products
+create policy "Verified vendors can update unsubmitted products" on public.products
 for update to authenticated
-using (exists (select 1 from public.vendor_profiles v
+using (status in ('draft', 'pending_review') and exists (
+  select 1 from public.vendor_profiles v
   where v.id = vendor_id and v.user_id = (select auth.uid())
-    and v.verification_status = 'verified'))
-with check (exists (select 1 from public.vendor_profiles v
+    and v.verification_status = 'verified'
+))
+with check (status in ('draft', 'pending_review') and exists (
+  select 1 from public.vendor_profiles v
   where v.id = vendor_id and v.user_id = (select auth.uid())
-    and v.verification_status = 'verified'));
+    and v.verification_status = 'verified'
+));
 create policy "Vendors can delete their draft products" on public.products
 for delete to authenticated using (
   status = 'draft' and exists (select 1 from public.vendor_profiles v
@@ -274,14 +287,13 @@ for insert to authenticated with check (user_id = (select auth.uid()) and verifi
 create policy "Users can view own vendor profile" on public.vendor_profiles
 for select to authenticated using (user_id = (select auth.uid()));
 
-create policy "Product images follow public active product visibility" on public.product_images
+create policy "Public and vendor-owned product images are visible" on public.product_images
 for select to anon, authenticated using (
-  exists (select 1 from public.products p where p.id = product_id and p.status = 'active')
-);
-create policy "Vendor can view own product images" on public.product_images
-for select to authenticated using (
-  exists (select 1 from public.products p join public.vendor_profiles v on v.id = p.vendor_id
-    where p.id = product_id and v.user_id = (select auth.uid()))
+  exists (select 1 from public.products p where p.id = product_id and (
+    p.status = 'active'
+    or exists (select 1 from public.vendor_profiles v
+      where v.id = p.vendor_id and v.user_id = (select auth.uid()))
+  ))
 );
 create policy "Verified vendors can manage own product images" on public.product_images
 for insert to authenticated with check (
@@ -319,3 +331,62 @@ for select to authenticated using (
 -- No client-side insert/update policies for orders, payments, or fulfilments.
 -- Checkout, payment verification/webhooks, refunds and delivery state transitions
 -- must run in trusted server-side code using validated inputs and private secrets.
+
+
+-- Storage: public product photos; private verification and delivery records.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values
+  ('product-images', 'product-images', true, 5242880, array['image/jpeg','image/png','image/webp','image/avif']),
+  ('vendor-verification', 'vendor-verification', false, 10485760, array['image/jpeg','image/png','application/pdf']),
+  ('delivery-proofs', 'delivery-proofs', false, 10485760, array['image/jpeg','image/png','image/webp','application/pdf'])
+on conflict (id) do update
+set public = excluded.public,
+    file_size_limit = excluded.file_size_limit,
+    allowed_mime_types = excluded.allowed_mime_types;
+
+create policy "Vendors upload own verification files" on storage.objects
+for insert to authenticated with check (
+  bucket_id = 'vendor-verification'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+);
+create policy "Vendors read own verification files" on storage.objects
+for select to authenticated using (
+  bucket_id = 'vendor-verification'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+);
+create policy "Vendors delete own verification files" on storage.objects
+for delete to authenticated using (
+  bucket_id = 'vendor-verification'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+);
+
+create policy "Verified vendors upload own product images" on storage.objects
+for insert to authenticated with check (
+  bucket_id = 'product-images'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and exists (select 1 from public.vendor_profiles v
+    where v.user_id = (select auth.uid()) and v.verification_status = 'verified')
+);
+create policy "Verified vendors update own product images" on storage.objects
+for update to authenticated
+using (
+  bucket_id = 'product-images'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and exists (select 1 from public.vendor_profiles v
+    where v.user_id = (select auth.uid()) and v.verification_status = 'verified')
+)
+with check (
+  bucket_id = 'product-images'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and exists (select 1 from public.vendor_profiles v
+    where v.user_id = (select auth.uid()) and v.verification_status = 'verified')
+);
+create policy "Verified vendors delete own product images" on storage.objects
+for delete to authenticated using (
+  bucket_id = 'product-images'
+  and (storage.foldername(name))[1] = (select auth.uid())::text
+  and exists (select 1 from public.vendor_profiles v
+    where v.user_id = (select auth.uid()) and v.verification_status = 'verified')
+);
+
+-- delivery-proofs remains server-managed; no browser write policy is granted.
