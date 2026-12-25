@@ -460,3 +460,208 @@ drop trigger if exists products_vendor_moderation_guard on public.products;
 create trigger products_vendor_moderation_guard
 before insert or update on public.products
 for each row execute function public.guard_vendor_product_moderation_fields();
+
+ 
+-- Checkout/payment additions are included here for fresh one-shot schema setup.
+alter table public.orders add column if not exists idempotency_key text;
+do $$
+begin
+  if not exists (
+    select 1 from pg_constraint
+    where conname = 'orders_idempotency_key_unique'
+      and conrelid = 'public.orders'::regclass
+  ) then
+    alter table public.orders
+      add constraint orders_idempotency_key_unique unique (customer_id, idempotency_key);
+  end if;
+end;
+$$;
+
+drop function if exists public.create_checkout_order(jsonb,jsonb,text);
+
+create function public.create_checkout_order(
+  p_customer_id uuid,
+  p_items jsonb,
+  p_delivery_address jsonb,
+  p_idempotency_key text
+)
+returns uuid
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_customer uuid := p_customer_id;
+  v_order_id uuid;
+  v_item jsonb;
+  v_product public.products%rowtype;
+  v_quantity numeric(12,3);
+  v_unit_price bigint;
+  v_subtotal bigint := 0;
+  v_order_number text;
+begin
+  if coalesce(auth.role(), '') <> 'service_role' or v_customer is null then
+    raise exception 'Trusted checkout service required' using errcode = '42501';
+  end if;
+  if jsonb_typeof(p_items) is distinct from 'array' then
+    raise exception 'Cart must be an array of products' using errcode = '22023';
+  end if;
+  if jsonb_array_length(p_items) < 1 or jsonb_array_length(p_items) > 30 then
+    raise exception 'Cart must contain between 1 and 30 products' using errcode = '22023';
+  end if;
+  if (select count(*) from jsonb_array_elements(p_items)) <>
+     (select count(distinct value->>'product_id') from jsonb_array_elements(p_items)) then
+    raise exception 'Duplicate products must be combined into one cart line' using errcode = '22023';
+  end if;
+  if jsonb_typeof(p_delivery_address) <> 'object'
+    or coalesce(length(trim(p_delivery_address->>'recipient_name')),0) < 2
+    or coalesce(length(trim(p_delivery_address->>'phone')),0) < 7
+    or coalesce(length(trim(p_delivery_address->>'state')),0) < 2
+    or coalesce(length(trim(p_delivery_address->>'city')),0) < 2
+    or coalesce(length(trim(p_delivery_address->>'address_line')),0) < 5 then
+    raise exception 'A complete delivery address is required' using errcode = '22023';
+  end if;
+  if p_idempotency_key is null or length(p_idempotency_key) < 12 or length(p_idempotency_key) > 100 then
+    raise exception 'A valid checkout idempotency key is required' using errcode = '22023';
+  end if;
+
+  select id into v_order_id from public.orders
+    where customer_id = v_customer and idempotency_key = p_idempotency_key;
+  if v_order_id is not null then return v_order_id; end if;
+
+  v_order_number := 'TSM-' || upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 12));
+  insert into public.orders (
+    order_number, customer_id, delivery_address, subtotal_kobo,
+    delivery_fee_kobo, platform_fee_kobo, total_kobo, status, idempotency_key
+  ) values (
+    v_order_number, v_customer, p_delivery_address, 0, 0, 0, 1, 'awaiting_payment', p_idempotency_key
+  ) returning id into v_order_id;
+
+  for v_item in select value from jsonb_array_elements(p_items)
+  loop
+    if coalesce(v_item->>'product_id','') !~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+      raise exception 'Invalid product in cart' using errcode = '22023';
+    end if;
+    v_quantity := (v_item->>'quantity')::numeric;
+    if v_quantity <= 0 or v_quantity > 10000 or v_quantity <> trunc(v_quantity) then
+      raise exception 'Product quantity must be a positive whole number' using errcode = '22023';
+    end if;
+
+    select * into v_product from public.products
+      where id = (v_item->>'product_id')::uuid and status = 'active'
+      for share;
+    if not found then
+      raise exception 'A product in your cart is no longer available' using errcode = 'P0002';
+    end if;
+    if v_quantity < v_product.minimum_order_quantity or v_quantity > v_product.stock_quantity then
+      raise exception 'A product quantity is below its minimum or exceeds available stock' using errcode = '22023';
+    end if;
+
+    v_unit_price := v_product.price_kobo;
+    if v_product.sale_mode in ('wholesale','both')
+      and v_product.wholesale_price_kobo is not null
+      and v_product.wholesale_minimum_quantity is not null
+      and v_quantity >= v_product.wholesale_minimum_quantity then
+      v_unit_price := v_product.wholesale_price_kobo;
+    end if;
+
+    insert into public.order_items (
+      order_id, product_id, vendor_id, product_name_snapshot,
+      condition_snapshot, quantity, unit_price_kobo, line_total_kobo
+    ) values (
+      v_order_id, v_product.id, v_product.vendor_id, v_product.name,
+      v_product.condition, v_quantity, v_unit_price,
+      round(v_quantity * v_unit_price)::bigint
+    );
+    v_subtotal := v_subtotal + round(v_quantity * v_unit_price)::bigint;
+  end loop;
+
+  if v_subtotal <= 0 then
+    raise exception 'Order total is invalid' using errcode = '22023';
+  end if;
+  update public.orders set subtotal_kobo = v_subtotal, total_kobo = v_subtotal
+    where id = v_order_id;
+  return v_order_id;
+exception
+  when unique_violation then
+    select id into v_order_id from public.orders
+      where customer_id = v_customer and idempotency_key = p_idempotency_key;
+    if v_order_id is not null then return v_order_id; end if;
+    raise;
+end;
+$$;
+
+revoke all on function public.create_checkout_order(uuid,jsonb,jsonb,text) from public, anon, authenticated;
+grant execute on function public.create_checkout_order(uuid,jsonb,jsonb,text) to service_role;
+
+
+create or replace function public.finalize_paystack_payment(
+  p_reference text,
+  p_amount_kobo bigint,
+  p_currency text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_payment public.payments%rowtype;
+  v_item record;
+  v_stock_available boolean := true;
+begin
+  select * into v_payment from public.payments
+    where provider = 'paystack' and provider_reference = p_reference
+    for update;
+  if not found then
+    raise exception 'Payment reference not found' using errcode = 'P0002';
+  end if;
+  if v_payment.status = 'successful' then return true; end if;
+  if v_payment.status not in ('pending','initialized') then
+    raise exception 'Payment is not eligible for successful reconciliation';
+  end if;
+  if v_payment.amount_kobo <> p_amount_kobo or v_payment.currency <> p_currency then
+    raise exception 'Payment amount or currency mismatch';
+  end if;
+
+  perform 1 from public.orders
+    where id = v_payment.order_id and status = 'awaiting_payment'
+    for update;
+  if not found then raise exception 'Order is not awaiting payment'; end if;
+
+  -- This subtransaction prevents partial stock deduction if any line has sold out.
+  begin
+    for v_item in
+      select product_id, quantity from public.order_items
+      where order_id = v_payment.order_id and product_id is not null
+    loop
+      update public.products
+        set stock_quantity = stock_quantity - v_item.quantity::integer,
+            updated_at = now()
+        where id = v_item.product_id
+          and stock_quantity >= v_item.quantity
+          and status = 'active';
+      if not found then
+        raise exception 'Stock unavailable at payment confirmation' using errcode = 'P0001';
+      end if;
+    end loop;
+  exception when sqlstate 'P0001' then
+    -- Payment has been captured but stock is no longer available. Flag for manual refund.
+    update public.payments set status = 'successful', verified_at = now()
+      where id = v_payment.id;
+    update public.orders set status = 'disputed', updated_at = now()
+      where id = v_payment.order_id;
+    return true;
+  end;
+
+  update public.payments set status = 'successful', verified_at = now()
+    where id = v_payment.id;
+  update public.orders set status = 'paid', updated_at = now()
+    where id = v_payment.order_id;
+  return true;
+end;
+$$;
+
+revoke all on function public.finalize_paystack_payment(text,bigint,text) from public, anon, authenticated;
+grant execute on function public.finalize_paystack_payment(text,bigint,text) to service_role;
+
