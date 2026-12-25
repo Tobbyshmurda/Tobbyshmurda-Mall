@@ -39,7 +39,7 @@ Open http://localhost:3000.
 - Customer email/password sign-up and sign-in.
 - Vendor application form with optional private government ID / CAC document upload; applications are created with pending verification status.
 - Restricted admin vendor-review and product-moderation pages, protected by a server-side email allowlist.
-- Verified-vendor Seller Studio with category-aware product submission, food quantity/unit fields, image upload and moderation queue.
+- Verified-vendor Seller Studio with category-aware product submission, separate retail/wholesale pricing, food quantity/unit and stock fields, spare-parts compatibility, image upload and moderation queue.
 - Supabase database foundation with 11 tables and Row Level Security.
 - Ten departments and 35 starter categories.
 - Product image, private vendor verification and private delivery-proof storage buckets.
