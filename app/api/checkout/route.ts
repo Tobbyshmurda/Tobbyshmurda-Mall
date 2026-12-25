@@ -68,7 +68,8 @@ export async function POST(request: Request) {
   if (readError || !order) {
     return NextResponse.json({ error: "Your order was created but could not be loaded for payment. Contact support with your order reference." }, { status: 500 });
   }
-  if (order.status !== "awaiting_payment" || order.total_kobo <= 0) {
+  const amountKobo = Number(order.total_kobo);
+  if (order.status !== "awaiting_payment" || !Number.isSafeInteger(amountKobo) || amountKobo <= 0) {
     return NextResponse.json({ error: "This order is not available for payment." }, { status: 409 });
   }
 
@@ -84,7 +85,7 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         email: user.email,
-        amount: Number(order.total_kobo),
+        amount: amountKobo,
         currency: "NGN",
         reference,
         callback_url: callbackUrl,
