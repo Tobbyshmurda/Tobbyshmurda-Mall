@@ -366,7 +366,7 @@ for select to authenticated using (
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values
   ('product-images', 'product-images', true, 5242880, array['image/jpeg','image/png','image/webp','image/avif']),
-  ('vendor-verification', 'vendor-verification', false, 10485760, array['image/jpeg','image/png','application/pdf']),
+  ('vendor-verification', 'vendor-verification', false, 10485760, array['image/jpeg','image/png','image/webp','application/pdf']),
   ('delivery-proofs', 'delivery-proofs', false, 10485760, array['image/jpeg','image/png','image/webp','application/pdf'])
 on conflict (id) do update
 set public = excluded.public,
