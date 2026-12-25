@@ -24,8 +24,8 @@ const products: Product[] = [
   { id:"7",name:"15-inch performance laptop",category:"Computers",subcategory:"Laptops",condition:"New",price:895000,rating:4.8,reviews:47,image:"https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=800&q=85",location:"Abuja" },
   { id:"8",name:"Replacement smartphone display",category:"Spare parts",subcategory:"Phone screens",condition:"New",price:28500,rating:4.5,reviews:18,image:"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=800&q=85",location:"Onitsha",tag:"Hard to find" },
   { id:"9",name:"Laptop replacement battery",category:"Spare parts",subcategory:"Laptop batteries",condition:"New",price:45000,rating:4.4,reviews:21,image:"https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?w=800&q=85",location:"Lagos" },
-  { id:"10",name:"Fresh tomatoes — 1 basket",category:"Foodstuffs",subcategory:"Vegetables",condition:"New",price:28000,rating:4.7,reviews:54,image:"https://images.unsplash.com/photo-1546094096-0df4bcaaa337?w=800&q=85",location:"Enugu" },
-  { id:"11",name:"Premium long-grain rice — 50kg",category:"Foodstuffs",subcategory:"Grains",condition:"New",price:78000,rating:4.8,reviews:112,image:"https://images.unsplash.com/photo-1586201375761-83865001e31c?w=800&q=85",location:"Abuja" },
+  { id:"10",name:"Fresh tomatoes — 1 basket",category:"Foodstuffs",subcategory:"Vegetables",condition:null,foodQuantity:1,foodUnit:"basket",price:28000,rating:4.7,reviews:54,image:"https://images.unsplash.com/photo-1546094096-0df4bcaaa337?w=800&q=85",location:"Enugu" },
+  { id:"11",name:"Premium long-grain rice — 50kg",category:"Foodstuffs",subcategory:"Grains",condition:null,foodQuantity:50,foodUnit:"kg",price:78000,rating:4.8,reviews:112,image:"https://images.unsplash.com/photo-1586201375761-83865001e31c?w=800&q=85",location:"Abuja" },
   { id:"12",name:"Assorted meat pepper soup",category:"Bars & restaurants",subcategory:"Meals",condition:"New",price:8500,rating:4.9,reviews:76,image:"https://images.unsplash.com/photo-1547592180-85f173990554?w=800&q=85",location:"Enugu",tag:"Order now" }
 ];
 
