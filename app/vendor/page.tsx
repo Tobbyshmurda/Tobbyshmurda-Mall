@@ -84,6 +84,7 @@ export default function VendorDashboard() {
   async function submitProduct(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user || !vendor || vendor.verification_status!=="verified") return;
+    if (department==="spare-parts" && yearFrom && yearTo && Number(yearFrom)>Number(yearTo)) { setError("Year to must be the same as or later than year from."); return; }
     if (!imageFile) { setError("Add at least one clear product photo."); return; }
     setBusy(true); setError(""); setMessage("");
     const supabase=createClient();
