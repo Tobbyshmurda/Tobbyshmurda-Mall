@@ -20,6 +20,7 @@ export default function AccountPage() {
   const [state, setState] = useState("");
   const [city, setCity] = useState("");
   const [address, setAddress] = useState("");
+  const [verificationFile, setVerificationFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
@@ -71,8 +72,16 @@ export default function AccountPage() {
     event.preventDefault();
     if (!user) return;
     setBusy(true); setError(""); setMessage("");
+    let verificationPath: string | undefined;
     try {
       const supabase = createClient();
+      if (verificationFile) {
+        if (verificationFile.size > 10 * 1024 * 1024) throw new Error("The verification file must be 10 MB or smaller.");
+        const extension = verificationFile.name.split(".").pop()?.toLowerCase() || "pdf";
+        verificationPath = `${user.id}/verification/${crypto.randomUUID()}.${extension}`;
+        const { error: uploadError } = await supabase.storage.from("vendor-verification").upload(verificationPath, verificationFile, { contentType: verificationFile.type, upsert: false });
+        if (uploadError) throw uploadError;
+      }
       const { error: insertError } = await supabase.from("vendor_profiles").insert({
         user_id: user.id,
         business_name: businessName,
@@ -80,13 +89,18 @@ export default function AccountPage() {
         phone,
         state,
         city,
-        address: address || null
+        address: address || null,
+        verification_document_path: verificationPath || null,
+        verification_document_name: verificationFile?.name || null
       });
       if (insertError) throw insertError;
       setVendorStatus("pending");
       setMessage("Your vendor application has been submitted. Your account is pending verification; you cannot publish products until approved.");
-      setBusinessName(""); setPhone(""); setState(""); setCity(""); setAddress("");
+      setBusinessName(""); setPhone(""); setState(""); setCity(""); setAddress(""); setVerificationFile(null);
+      const input = document.getElementById("vendor-verification-file") as HTMLInputElement | null;
+      if (input) input.value = "";
     } catch (e) {
+      if (verificationPath) await createClient().storage.from("vendor-verification").remove([verificationPath]);
       setError(e instanceof Error ? e.message : "We couldn't submit your vendor application.");
     } finally { setBusy(false); }
   }
@@ -123,6 +137,7 @@ export default function AccountPage() {
               <label>Phone number<input required type="tel" value={phone} onChange={e => setPhone(e.target.value)} placeholder="+234..."/></label>
               <div className="account-two"><label>State<input required value={state} onChange={e => setState(e.target.value)} placeholder="e.g. Enugu"/></label><label>City<input required value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. Enugu"/></label></div>
               <label>Business address <small>(optional)</small><textarea value={address} onChange={e => setAddress(e.target.value)} placeholder="Street, area and landmark"/></label>
+              <label>Verification document <small>(optional at application stage)</small><input id="vendor-verification-file" type="file" accept="image/jpeg,image/png,application/pdf" onChange={e => setVerificationFile(e.target.files?.[0] || null)}/><small>Government ID or CAC document · private upload · maximum 10 MB</small></label>
               <button className="account-submit" disabled={busy}>{busy ? "Submitting..." : "Submit vendor application"} <span>→</span></button>
             </form></>}
           </>}
