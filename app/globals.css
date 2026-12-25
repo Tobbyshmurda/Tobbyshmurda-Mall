@@ -104,3 +104,16 @@
 .account-form input[type=file]{font-size:10px;background:#fafaf8;padding:9px}
 .admin-document{margin:0 0 14px;font-size:10px;color:#7a8793}
 .admin-document a{color:var(--orange);font-weight:800}
+
+.vendor-listings{margin-top:28px;padding-top:20px;border-top:1px solid #eceee9}
+.vendor-listings-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.vendor-listings-head h3{margin:0}.vendor-listings-head span{font-size:10px;color:#84909c}
+.vendor-list-empty{font-size:11px;color:#84909c;padding:15px 0}
+.vendor-list-row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #f0f1ed}
+.vendor-list-row>div{flex:1;min-width:0}.vendor-list-row b,.vendor-list-row small{display:block}
+.vendor-list-row b{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vendor-list-row small{font-size:9px;color:#84909c;margin-top:5px}
+.vendor-product-status{font-size:9px;text-transform:capitalize;padding:5px 8px;border-radius:20px;background:#f0f2ef;color:#687687;white-space:nowrap}
+.vendor-product-status.status-active{background:#eaf5ed;color:#286342}
+.vendor-product-status.status-pending_review{background:#fff5e8;color:#95601d}
+.vendor-list-row>button{border:0;background:none;color:#a43e2b;font-size:9px;font-weight:800;white-space:nowrap}
