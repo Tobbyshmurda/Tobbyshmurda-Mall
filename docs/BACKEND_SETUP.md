@@ -27,6 +27,8 @@ In Supabase Dashboard → Authentication → URL Configuration:
 - Add `http://localhost:3000/account` to Redirect URLs for local development.
 - Add the production account URL after the Mall frontend is deployed.
 
+Add the administrator's exact sign-in email(s), comma-separated, to the server-only `MALL_ADMIN_EMAILS` environment variable. The restricted review dashboard is at `/admin/vendors`; it uses the server-only `SUPABASE_SECRET_KEY` and will reject all users not on that allowlist. Do not place the secret key in a `NEXT_PUBLIC_*` variable.
+
 Email confirmation should remain enabled. The account page supports email/password sign-up and sign-in, then lets a signed-in customer submit a vendor application. Vendor applications begin pending and require a separate review before product publishing is allowed.
 
 ## Important data rules
@@ -40,4 +42,4 @@ Email confirmation should remain enabled. The account page supports email/passwo
 
 ## Remaining before public launch
 
-The live catalogue can read active products from Supabase. Customer sign-in/sign-up and vendor applications are connected. Still required: admin/vendor verification interface, product creation and moderation UI, cart persistence, secure checkout, payment provider selection and webhook verification, refunds/disputes, delivery workflows, restaurant ordering, spare-parts compatibility/request flow, rate limits, legal/privacy review, end-to-end tests and deployment.
+The live catalogue can read active products from Supabase. Customer sign-in/sign-up and vendor applications are connected. The admin vendor review page and verified-vendor product submission flow are now implemented. Still required: secure admin allowlist configuration, vendor identity/document checks, cart persistence, secure checkout, payment provider selection and webhook verification, refunds/disputes, delivery workflows, restaurant ordering, spare-parts compatibility/request flow, rate limits, legal/privacy review, end-to-end tests and deployment.
