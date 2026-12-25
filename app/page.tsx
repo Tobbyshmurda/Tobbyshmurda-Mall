@@ -56,6 +56,14 @@ export default function HomePage() {
   const [catalogue,setCatalogue] = useState<Product[]>(products);
   const [catalogueLive,setCatalogueLive] = useState(false);
   const [shoppingStateReady,setShoppingStateReady] = useState(false);
+  const [fitmentMake,setFitmentMake] = useState("");
+  const [fitmentModel,setFitmentModel] = useState("");
+  const [fitmentYear,setFitmentYear] = useState("");
+  const [fitmentVariant,setFitmentVariant] = useState("");
+  const [fitmentPartNumber,setFitmentPartNumber] = useState("");
+  const [fitmentMessage,setFitmentMessage] = useState("");
+  const [fitmentBusy,setFitmentBusy] = useState(false);
+  const [fitmentNotice,setFitmentNotice] = useState("");
 
   useEffect(() => {
     try {
@@ -130,6 +138,23 @@ export default function HomePage() {
     return catalogue.filter(p => p.id !== selected.id && p.category === selected.category && p.subcategory === selected.subcategory);
   },[catalogue,selected]);
 
+  async function submitFitment(event:React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selected || !catalogueLive) return;
+    setFitmentBusy(true); setFitmentNotice("");
+    try {
+      const response = await fetch("/api/fitment-requests", {
+        method:"POST", headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({productId:selected.id,vehicleType:selected.compatibility?.toLowerCase().includes("motorcycle")?"motorcycle":"automobile",make:fitmentMake,model:fitmentModel,modelYear:fitmentYear,engineOrVariant:fitmentVariant,partNumber:fitmentPartNumber,message:fitmentMessage})
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "Could not submit your enquiry.");
+      setFitmentNotice("Your fitment enquiry has been sent to the verified seller.");
+      setFitmentMake("");setFitmentModel("");setFitmentYear("");setFitmentVariant("");setFitmentPartNumber("");setFitmentMessage("");
+    } catch(e) { setFitmentNotice(e instanceof Error?e.message:"Could not submit your enquiry."); }
+    finally { setFitmentBusy(false); }
+  }
+
   function addToCart(id:string) {
     setCart(current => [...current,id]);
     setNotice("Added to your cart");
@@ -195,7 +220,7 @@ export default function HomePage() {
 
       <footer className="footer"><div className="wrap footer-main"><div className="footer-brand"><a className="brand brand-light" href="#"><span className="brand-mark">T</span><span>tobbyshmurda<span className="brand-accent">mall.</span><small>EVERYTHING. ALL IN ONE PLACE.</small></span></a><p>A better way to discover, shop, sell and connect.</p></div><div><b>Shop</b><a href="#catalogue">New products</a><a href="#catalogue">Fairly used</a><a href="#spare-parts">Spare parts</a><a href="#food">Food & groceries</a></div><div><b>Sell with us</b><a href="#hospitality">Restaurants & bars</a><a href="#catalogue">Become a vendor</a><a href="#catalogue">Seller support</a><a href="/rider/apply">Become a delivery rider</a></div><div><b>Help & information</b><a href="#catalogue">Contact support</a><a href="#catalogue">Delivery information</a><a href="#catalogue">Returns & refunds</a><a href="#catalogue">Privacy & safety</a></div></div><div className="wrap footer-bottom"><span>© {new Date().getFullYear()} Tobbyshmurda Mall. All rights reserved.</span><span>Made for Nigeria, ready for more.</span></div></footer>
 
-      {selected && <div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="product-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setSelected(null)}><X/></button><img src={selected.image} alt={selected.name}/><div className="modal-detail"><span className="eyebrow">{selected.category} · {selected.subcategory}</span><h2>{selected.name}</h2><div className="product-rating">{selected.reviews ? <>★ <b>{selected.rating}</b> <span>({selected.reviews} reviews)</span></> : <span>No reviews yet</span>}</div><h3>{selected.saleMode==="wholesale"?"Wholesale "+money(selected.price):money(selected.price)}</h3>{selected.wholesalePrice&&<p className="product-wholesale">Wholesale {money(selected.wholesalePrice)} · minimum {selected.wholesaleMinimum}</p>}<p>{selected.condition || (selected.foodQuantity ? `Quantity: ${selected.foodQuantity} ${selected.foodUnit}` : "Marketplace listing")} · Seller location: {selected.location}</p>{selected.compatibility&&<p className="product-wholesale">Fits: {selected.compatibility}</p>}<button className="button-primary" onClick={()=>addToCart(selected.id)}>Add to cart <ShoppingCart size={17}/></button>{suggestions.length>0&&<div className="similar-products"><b>More like this</b><div>{suggestions.map(s=><button key={s.id} onClick={()=>setSelected(s)}><img src={s.image} alt=""/><span>{s.name}</span></button>)}</div></div>}</div></div></div>}
+      {selected && <div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="product-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setSelected(null)}><X/></button><img src={selected.image} alt={selected.name}/><div className="modal-detail"><span className="eyebrow">{selected.category} · {selected.subcategory}</span><h2>{selected.name}</h2><div className="product-rating">{selected.reviews ? <>★ <b>{selected.rating}</b> <span>({selected.reviews} reviews)</span></> : <span>No reviews yet</span>}</div><h3>{selected.saleMode==="wholesale"?"Wholesale "+money(selected.price):money(selected.price)}</h3>{selected.wholesalePrice&&<p className="product-wholesale">Wholesale {money(selected.wholesalePrice)} · minimum {selected.wholesaleMinimum}</p>}<p>{selected.condition || (selected.foodQuantity ? `Quantity: ${selected.foodQuantity} ${selected.foodUnit}` : "Marketplace listing")} · Seller location: {selected.location}</p>{selected.compatibility&&<p className="product-wholesale">Fits: {selected.compatibility}</p>}<button className="button-primary" onClick={()=>addToCart(selected.id)}>Add to cart <ShoppingCart size={17}/></button>{selected.category==="Spare parts"&&<div className="fitment-enquiry"><h3>Not sure it fits?</h3>{!catalogueLive?<p>Fitment enquiries are available on approved live spare-parts listings.</p>:<form className="vendor-form" onSubmit={submitFitment}><label>Vehicle or device make<input required maxLength={100} value={fitmentMake} onChange={e=>setFitmentMake(e.target.value)} placeholder="e.g. Toyota"/></label><label>Model<input required maxLength={120} value={fitmentModel} onChange={e=>setFitmentModel(e.target.value)} placeholder="e.g. Corolla"/></label><label>Year<input type="number" min="1950" max="2100" value={fitmentYear} onChange={e=>setFitmentYear(e.target.value)} placeholder="Optional"/></label><label>Engine / variant<input maxLength={120} value={fitmentVariant} onChange={e=>setFitmentVariant(e.target.value)} placeholder="e.g. 1.8L petrol"/></label><label>Part number (if known)<input maxLength={120} value={fitmentPartNumber} onChange={e=>setFitmentPartNumber(e.target.value)}/></label><label>Additional details<textarea maxLength={1500} value={fitmentMessage} onChange={e=>setFitmentMessage(e.target.value)} placeholder="Tell the seller anything else needed to confirm compatibility."/></label><button className="button-primary" disabled={fitmentBusy}>{fitmentBusy?"Sending…":"Ask seller to confirm fitment"}</button></form>}{fitmentNotice&&<p role="status">{fitmentNotice}</p>}</div>}{suggestions.length>0&&<div className="similar-products"><b>More like this</b><div>{suggestions.map(s=><button key={s.id} onClick={()=>setSelected(s)}><img src={s.image} alt=""/><span>{s.name}</span></button>)}</div></div>}</div></div></div>}
       {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
     </main>
   );
