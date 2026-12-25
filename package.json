@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "build:cloudflare": "opennextjs-cloudflare build",
+    "preview:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy:cloudflare": "opennextjs-cloudflare build && opennextjs-cloudflare deploy"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
@@ -22,6 +25,8 @@
     "@types/react-dom": "^19.1.7",
     "eslint": "^9.29.0",
     "eslint-config-next": "^15.5.9",
-    "typescript": "^5.8.3"
+    "typescript": "^5.8.3",
+    "@opennextjs/cloudflare": "1.21.2",
+    "wrangler": "4.177.0"
   }
 }
