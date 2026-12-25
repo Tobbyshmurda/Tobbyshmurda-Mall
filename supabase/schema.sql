@@ -270,7 +270,7 @@ for insert to authenticated with check (
 );
 create policy "Verified vendors can update unsubmitted products" on public.products
 for update to authenticated
-using (status in ('draft', 'pending_review', 'rejected') and exists (
+using (status in ('draft', 'rejected') and exists (
   select 1 from public.vendor_profiles v
   where v.id = vendor_id and v.user_id = (select auth.uid())
     and v.verification_status = 'verified'
