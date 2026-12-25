@@ -18,10 +18,13 @@ export async function GET() {
   const ctx = await context();
   if ("response" in ctx) return ctx.response;
   const { data, error } = await ctx.admin.from("rider_profiles")
-    .select("id,full_name,phone,state,city,vehicle_type,verification_status,verification_notes,created_at")
+    .select("id,full_name,phone,state,city,vehicle_type,verification_status,verification_notes,verification_document_path,created_at")
     .eq("user_id", ctx.user.id).maybeSingle();
   if (error) return NextResponse.json({ error: "Could not load rider application." }, { status: 500 });
-  return NextResponse.json({ rider: data });
+  if (!data) return NextResponse.json({ rider: null });
+  const {verification_document_path:path,...safeRider}=data;
+  const {data:signed}=path?await ctx.admin.storage.from("vendor-verification").createSignedUrl(path,300):{data:null};
+  return NextResponse.json({ rider:{...safeRider,verification_document_url:signed?.signedUrl||null} });
 }
 
 export async function POST(request: Request) {
