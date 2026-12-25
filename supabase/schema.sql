@@ -836,3 +836,6 @@ grant execute on function public.update_paystack_refund_status(text,text,text,bi
 
 create policy "Refund records are server-only" on public.refunds
 for all to anon, authenticated using (false) with check (false);
+
+
+create index if not exists refunds_initiated_by_idx on public.refunds(initiated_by);
