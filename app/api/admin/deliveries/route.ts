@@ -28,7 +28,14 @@ export async function GET() {
     const {data:signed} = await ctx.admin.storage.from("vendor-verification").createSignedUrl(path,300);
     return {...safe,verification_document_url:signed?.signedUrl||null};
   }));
-  return NextResponse.json({riders:safeRiders,fulfilments:fulfilments||[]});
+  const safeFulfilments = (fulfilments||[]).map(row => ({
+    ...row,
+    delivery_assignments: (Array.isArray(row.delivery_assignments) ? row.delivery_assignments : row.delivery_assignments ? [row.delivery_assignments] : []).map(assignment => ({
+      ...assignment,
+      rider_profiles: Array.isArray(assignment.rider_profiles) ? assignment.rider_profiles[0] || null : assignment.rider_profiles
+    }))
+  }));
+  return NextResponse.json({riders:safeRiders,fulfilments:safeFulfilments});
 }
 
 export async function PATCH(request:Request) {
