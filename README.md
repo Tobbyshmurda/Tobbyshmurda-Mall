@@ -6,7 +6,7 @@ A Nigeria-first multi-vendor marketplace for new and fairly used goods, speciali
 
 - Nigeria first; international expansion later.
 - Individuals and registered businesses can apply to sell, subject to verification.
-- Seller-managed fulfilment is implemented; platform-managed delivery is a planned phase.
+- Seller-managed fulfilment and platform-managed delivery with verified rider applications, assignment and proof-of-delivery workflows are implemented; live operations still require acceptance testing.
 - Paystack is the first payment provider. Live credentials and end-to-end payment testing are still required.
 - All launch departments are included in the catalogue; specialist workflows are being rolled out in phases.
 - Free or lowest-cost infrastructure is preferred initially.
@@ -26,7 +26,7 @@ A Nigeria-first multi-vendor marketplace for new and fairly used goods, speciali
 - Vendor application and private verification-document upload; vendor activation requires admin review.
 - Verified-vendor Seller Studio with category-aware product creation, moderation queue, image upload, food quantity/unit and retail/wholesale fields, and spare-parts compatibility metadata.
 - Admin vendor and product moderation.
-- Dedicated Mall Supabase database with 14 core tables, row-level security, 10 departments and 35 starter categories.
+- Dedicated Mall Supabase database with 15 core tables, row-level security, 10 departments and 35 starter categories.
 - Private vendor-verification and delivery-proof storage buckets.
 - Server-side checkout order creation, Paystack initialization, verification and signed webhook processing.
 - Atomic stock deduction after verified payment; stock conflicts are escalated as disputed orders rather than silently fulfilled.
@@ -34,6 +34,7 @@ A Nigeria-first multi-vendor marketplace for new and fairly used goods, speciali
 - Admin order review and full-refund handling for eligible disputed orders.
 - Seller-managed fulfilment workspace with carrier/tracking details and private proof-of-delivery requirement.
 - Rider applications with private identity-document upload, admin verification, platform-delivery assignment, rider-only assignment access, status transitions and private delivery proof.
+- Private spare-parts fitment enquiries: customers can send vehicle/device details to the verified listing vendor, vendors can reply in Seller Studio, and customers can track replies from their account. Enquiries are server-mediated, denied to browser database roles, and limited to five per customer per hour.
 - Customer delivery tracking and admin access to time-limited signed proof links.
 - CI checks for dependency audit, TypeScript, production build and Cloudflare bundle.
 
@@ -44,8 +45,7 @@ Do not accept live orders or payments yet. The following remain before public la
 - Paystack test/live credentials, webhook registration and full end-to-end payment/refund tests.
 - Cloudflare account configuration, environment secrets and production deployment.
 - Vendor bank verification, marketplace commission rules, subaccounts and payout reconciliation.
-- Restaurant-specific menus, availability and food-order workflow.
-- Dedicated spare-parts request/fitment enquiry workflow.
+- Restaurant-specific menus, availability, modifiers and dedicated food-order workflow.
 - Customer support, cancellation/dispute operations and a refund needs-attention workflow.
 - Durable rate limiting and stock reservation/expiry for checkout.
 - Final cross-role acceptance tests with real test accounts.
