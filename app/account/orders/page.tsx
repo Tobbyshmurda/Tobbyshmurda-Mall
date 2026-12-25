@@ -12,6 +12,7 @@ type Order = {
   total_kobo: number;
   created_at: string;
   order_items: Array<{ product_name_snapshot: string; quantity: number; unit_price_kobo: number; line_total_kobo: number }>;
+  fulfilments: Array<{ delivery_mode: string; status: string; carrier_name: string | null; tracking_reference: string | null; dispatched_at: string | null; delivered_at: string | null }>;
 };
 
 const money = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
@@ -33,7 +34,7 @@ export default function CustomerOrdersPage() {
         return;
       }
       const { data, error: queryError } = await supabase.from("orders")
-        .select("id,order_number,status,total_kobo,created_at,order_items(product_name_snapshot,quantity,unit_price_kobo,line_total_kobo)")
+        .select("id,order_number,status,total_kobo,created_at,order_items(product_name_snapshot,quantity,unit_price_kobo,line_total_kobo),fulfilments(delivery_mode,status,carrier_name,tracking_reference,dispatched_at,delivered_at)")
         .order("created_at", { ascending: false }).limit(50);
       if (!active) return;
       if (queryError) setError("We could not load your order history. Please try again.");
@@ -77,6 +78,7 @@ export default function CustomerOrdersPage() {
                     </div>
                   ))}
                 </div>
+                {order.fulfilments?.length > 0 && <div className="vendor-listings"><b>Delivery updates</b>{order.fulfilments.map((delivery,index)=><div className="vendor-list-row" key={index}><div><b>{delivery.delivery_mode === "seller" ? "Seller delivery" : "Marketplace delivery"} · {delivery.status.replaceAll("_"," ")}</b><small>{delivery.carrier_name || "Carrier pending"}{delivery.tracking_reference ? " · Tracking: "+delivery.tracking_reference : ""}{delivery.delivered_at ? " · Delivered "+new Date(delivery.delivered_at).toLocaleDateString("en-NG") : ""}</small></div></div>)}</div>}
                 {order.status === "disputed" && <p className="account-error">This order needs support review. Please do not make another payment for it.</p>}
               </article>
             ))}
