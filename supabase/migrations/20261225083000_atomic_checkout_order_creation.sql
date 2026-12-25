@@ -71,8 +71,8 @@ begin
       raise exception 'Invalid product in cart' using errcode = '22023';
     end if;
     v_quantity := (v_item->>'quantity')::numeric;
-    if v_quantity <= 0 or v_quantity > 10000 then
-      raise exception 'Invalid product quantity' using errcode = '22023';
+    if v_quantity <= 0 or v_quantity > 10000 or v_quantity <> trunc(v_quantity) then
+      raise exception 'Product quantity must be a positive whole number' using errcode = '22023';
     end if;
 
     select * into v_product from public.products
