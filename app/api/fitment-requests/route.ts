@@ -44,22 +44,21 @@ export async function POST(request: Request) {
       engine.length > 120 || partNumber.length > 120 || message.length > 1500) {
     return NextResponse.json({ error: "Check the required fitment details and try again." }, { status: 400 });
   }
-  const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-  const { count, error: countError } = await ctx.admin.from("part_fitment_requests")
-    .select("id", { count: "exact", head: true }).eq("customer_id", ctx.user.id).gte("created_at", since);
-  if (countError) return NextResponse.json({ error: "Could not validate enquiry limits." }, { status: 500 });
-  if ((count || 0) >= 5) return NextResponse.json({ error: "You have reached the enquiry limit. Please try again later." }, { status: 429 });
-  const { data: product, error: productError } = await ctx.admin.from("products")
-    .select("id,vendor_id,department_slug,status,vendor_profiles!inner(verification_status)")
-    .eq("id", productId).eq("department_slug", "spare-parts").eq("status", "active").maybeSingle();
-  if (productError || !product || (product as any).vendor_profiles?.verification_status !== "verified") {
-    return NextResponse.json({ error: "This spare part is not currently available for enquiries." }, { status: 404 });
+  const { data, error } = await ctx.admin.rpc("create_part_fitment_request", {
+    p_customer_id: ctx.user.id,
+    p_product_id: productId,
+    p_vehicle_type: vehicleType,
+    p_make: make,
+    p_model: model,
+    p_model_year: year,
+    p_engine_or_variant: engine || null,
+    p_part_number: partNumber || null,
+    p_message: message || null
+  });
+  if (error) {
+    if (error.message?.includes("rate limit")) return NextResponse.json({ error: "You have reached the enquiry limit. Please try again later." }, { status: 429 });
+    if (error.code === "P0002") return NextResponse.json({ error: "This spare part is not currently available for enquiries." }, { status: 404 });
+    return NextResponse.json({ error: "Could not submit your fitment enquiry." }, { status: 500 });
   }
-  const { data, error } = await ctx.admin.from("part_fitment_requests").insert({
-    customer_id: ctx.user.id, product_id: product.id, vendor_id: product.vendor_id,
-    vehicle_type: vehicleType, make, model, model_year: year, engine_or_variant: engine || null,
-    part_number: partNumber || null, message: message || null
-  }).select("id,status,created_at").single();
-  if (error) return NextResponse.json({ error: "Could not submit your fitment enquiry." }, { status: 500 });
   return NextResponse.json({ request: data }, { status: 201 });
 }
