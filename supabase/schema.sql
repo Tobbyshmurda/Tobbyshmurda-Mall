@@ -185,6 +185,7 @@ create index if not exists order_items_order_idx on public.order_items(order_id)
 create index if not exists order_items_product_idx on public.order_items(product_id);
 create index if not exists payments_order_idx on public.payments(order_id);
 create index if not exists products_category_idx on public.products(category_id);
+create index if not exists products_reviewed_by_idx on public.products(reviewed_by);
 
 -- Keep category and product department assignments consistent.
 create or replace function public.check_product_category_department()
@@ -279,10 +280,11 @@ with check (status in ('draft', 'pending_review') and exists (
   where v.id = vendor_id and v.user_id = (select auth.uid())
     and v.verification_status = 'verified'
 ));
-create policy "Vendors can delete their draft products" on public.products
+create policy "Vendors delete their drafts and rejected listings" on public.products
 for delete to authenticated using (
-  status = 'draft' and exists (select 1 from public.vendor_profiles v
-    where v.id = vendor_id and v.user_id = (select auth.uid()))
+  status in ('draft', 'rejected') and exists (select 1 from public.vendor_profiles v
+    where v.id = vendor_id and v.user_id = (select auth.uid())
+      and v.verification_status = 'verified')
 );
 
 create policy "Users can view own profile" on public.profiles
