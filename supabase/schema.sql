@@ -833,3 +833,6 @@ $$;
 
 revoke all on function public.update_paystack_refund_status(text,text,text,bigint,text) from public, anon, authenticated;
 grant execute on function public.update_paystack_refund_status(text,text,text,bigint,text) to service_role;
+
+create policy "Refund records are server-only" on public.refunds
+for all to anon, authenticated using (false) with check (false);
