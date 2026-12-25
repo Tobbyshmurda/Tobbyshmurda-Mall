@@ -11,7 +11,7 @@ import {
 
 type Product = {
   id: string; name: string; category: string; subcategory: string; condition: "New" | "Fairly used" | null;
-  price: number; oldPrice?: number; rating: number; reviews: number; image: string; location: string; tag?: string; foodQuantity?: number; foodUnit?: string; wholesalePrice?: number; wholesaleMinimum?: number; saleMode?: string;
+  price: number; oldPrice?: number; rating: number; reviews: number; image: string; location: string; tag?: string; foodQuantity?: number; foodUnit?: string; wholesalePrice?: number; wholesaleMinimum?: number; saleMode?: string; compatibility?: string;
 };
 
 const products: Product[] = [
@@ -63,7 +63,7 @@ export default function HomePage() {
       try {
         const supabase = createClient();
         const { data, error } = await supabase.from("products")
-          .select("id,name,department_slug,condition,price_kobo,wholesale_price_kobo,wholesale_minimum_quantity,sale_mode,food_quantity,food_unit,categories(name),product_images(storage_path,sort_order)")
+          .select("id,name,department_slug,condition,price_kobo,wholesale_price_kobo,wholesale_minimum_quantity,sale_mode,compatibility_details,food_quantity,food_unit,categories(name),product_images(storage_path,sort_order)")
           .eq("status", "active").order("created_at", { ascending: false }).limit(60);
         if (!active || error) return;
         if (!data || data.length === 0) { setCatalogue(products); setCatalogueLive(false); return; }
@@ -81,7 +81,8 @@ export default function HomePage() {
             price: Math.round(Number(row.price_kobo) / 100), rating: 0, reviews: 0, image, location: "Nigeria",
             foodQuantity: row.food_quantity == null ? undefined : Number(row.food_quantity), foodUnit: row.food_unit || undefined,
             wholesalePrice: row.wholesale_price_kobo == null ? undefined : Math.round(Number(row.wholesale_price_kobo)/100),
-            wholesaleMinimum: row.wholesale_minimum_quantity == null ? undefined : Number(row.wholesale_minimum_quantity), saleMode: row.sale_mode
+            wholesaleMinimum: row.wholesale_minimum_quantity == null ? undefined : Number(row.wholesale_minimum_quantity), saleMode: row.sale_mode,
+            compatibility: row.compatibility_details ? [row.compatibility_details.brand,row.compatibility_details.model,row.compatibility_details.year_from&&row.compatibility_details.year_to?`(${row.compatibility_details.year_from}-${row.compatibility_details.year_to})`:null].filter(Boolean).join(" ") : undefined
           };
         });
         setCatalogue(mapped); setCatalogueLive(true);
@@ -167,7 +168,7 @@ export default function HomePage() {
 
       <footer className="footer"><div className="wrap footer-main"><div className="footer-brand"><a className="brand brand-light" href="#"><span className="brand-mark">T</span><span>tobbyshmurda<span className="brand-accent">mall.</span><small>EVERYTHING. ALL IN ONE PLACE.</small></span></a><p>A better way to discover, shop, sell and connect.</p></div><div><b>Shop</b><a href="#catalogue">New products</a><a href="#catalogue">Fairly used</a><a href="#spare-parts">Spare parts</a><a href="#food">Food & groceries</a></div><div><b>Sell with us</b><a href="#hospitality">Restaurants & bars</a><a href="#catalogue">Become a vendor</a><a href="#catalogue">Seller support</a></div><div><b>Help & information</b><a href="#catalogue">Contact support</a><a href="#catalogue">Delivery information</a><a href="#catalogue">Returns & refunds</a><a href="#catalogue">Privacy & safety</a></div></div><div className="wrap footer-bottom"><span>© {new Date().getFullYear()} Tobbyshmurda Mall. All rights reserved.</span><span>Made for Nigeria, ready for more.</span></div></footer>
 
-      {selected && <div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="product-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setSelected(null)}><X/></button><img src={selected.image} alt={selected.name}/><div className="modal-detail"><span className="eyebrow">{selected.category} · {selected.subcategory}</span><h2>{selected.name}</h2><div className="product-rating">{selected.reviews ? <>★ <b>{selected.rating}</b> <span>({selected.reviews} reviews)</span></> : <span>No reviews yet</span>}</div><h3>{selected.saleMode==="wholesale"?"Wholesale "+money(selected.price):money(selected.price)}</h3>{selected.wholesalePrice&&<p className="product-wholesale">Wholesale {money(selected.wholesalePrice)} · minimum {selected.wholesaleMinimum}</p>}<p>{selected.condition || (selected.foodQuantity ? `Quantity: ${selected.foodQuantity} ${selected.foodUnit}` : "Marketplace listing")} · Seller location: {selected.location}</p><button className="button-primary" onClick={()=>addToCart(selected.id)}>Add to cart <ShoppingCart size={17}/></button>{suggestions.length>0&&<div className="similar-products"><b>More like this</b><div>{suggestions.map(s=><button key={s.id} onClick={()=>setSelected(s)}><img src={s.image} alt=""/><span>{s.name}</span></button>)}</div></div>}</div></div></div>}
+      {selected && <div className="modal-backdrop" onClick={()=>setSelected(null)}><div className="product-modal" onClick={e=>e.stopPropagation()}><button className="modal-close" onClick={()=>setSelected(null)}><X/></button><img src={selected.image} alt={selected.name}/><div className="modal-detail"><span className="eyebrow">{selected.category} · {selected.subcategory}</span><h2>{selected.name}</h2><div className="product-rating">{selected.reviews ? <>★ <b>{selected.rating}</b> <span>({selected.reviews} reviews)</span></> : <span>No reviews yet</span>}</div><h3>{selected.saleMode==="wholesale"?"Wholesale "+money(selected.price):money(selected.price)}</h3>{selected.wholesalePrice&&<p className="product-wholesale">Wholesale {money(selected.wholesalePrice)} · minimum {selected.wholesaleMinimum}</p>}<p>{selected.condition || (selected.foodQuantity ? `Quantity: ${selected.foodQuantity} ${selected.foodUnit}` : "Marketplace listing")} · Seller location: {selected.location}</p>{selected.compatibility&&<p className="product-wholesale">Fits: {selected.compatibility}</p>}<button className="button-primary" onClick={()=>addToCart(selected.id)}>Add to cart <ShoppingCart size={17}/></button>{suggestions.length>0&&<div className="similar-products"><b>More like this</b><div>{suggestions.map(s=><button key={s.id} onClick={()=>setSelected(s)}><img src={s.image} alt=""/><span>{s.name}</span></button>)}</div></div>}</div></div></div>}
       {notice && <div className="toast" role="status">{notice}<button onClick={()=>setNotice("")}><X size={15}/></button></div>}
     </main>
   );
