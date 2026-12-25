@@ -19,7 +19,7 @@ function verifySigningSecret(header: string, rawBody: string, secret: string) {
   for (const part of parts) {
     const [key, ...rest] = part.trim().split("=");
     const value = rest.join("=").trim();
-    if (key === "t" && /^\\d+$/.test(value)) timestamp = Number(value);
+    if (key === "t" && /^\d+$/.test(value)) timestamp = Number(value);
     if (key === "v1") {
       const separator = value.indexOf(":");
       if (separator >= 0) signatures.push(value.slice(separator + 1));
