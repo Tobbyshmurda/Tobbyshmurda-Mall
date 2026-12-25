@@ -21,7 +21,7 @@ A Nigeria-first multi-vendor marketplace for new and fairly used goods, speciali
 
 ## Local development
 
-Node.js 20.9 or newer:
+Node.js 22.19 or newer:
 
 ```bash
 npm install
