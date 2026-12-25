@@ -9,7 +9,7 @@ Tobbyshmurda Mall now has its own dedicated Supabase project under the Tobbyshmu
 
 ## Database state
 
-The marketplace schema and initial seed data have been applied to the dedicated Mall database. It contains 11 core tables, 10 departments and 35 starter categories. Row Level Security is enabled on all 11 core tables.
+The marketplace schema and initial seed data have been applied to the dedicated Mall database. For a fresh Mall environment, apply `supabase/schema.sql` and then `supabase/seed.sql`; the schema file includes the current checkout/payment functions. The timestamped files in `supabase/migrations/` document incremental changes already applied to the existing Mall project—do not replay them after applying the complete baseline schema. It contains 11 core tables, 10 departments and 35 starter categories. Row Level Security is enabled on all 11 core tables.
 
 The storage buckets are:
 - `product-images` — public product photos, vendor uploads restricted to verified vendors.
@@ -64,7 +64,7 @@ Official references:
 - Flutterwave pricing: https://www.flutterwave.com/ng/pricing
 - Flutterwave split payments: https://developer.flutterwave.com/docs/split-payments
 
-The application now includes server-side transaction initialization, authenticated transaction verification, timestamped webhook-signature validation (with legacy signature fallback), and idempotent payment reconciliation. It still needs vendor bank-account verification, Paystack subaccount onboarding, a defined platform commission, automated refunds/disputes and tested payout rules before real payments can be enabled. Use the Paystack API secret only on the server. Configure the separate webhook signing secret (the `whsec_` value) in `PAYSTACK_WEBHOOK_SECRET`; test and live modes have different signing secrets. Verify the timestamped `Paystack-Signature` against the raw request body before processing any webhook. Never trust a browser-supplied price or payment-success redirect.
+The application now includes server-side transaction initialization, authenticated transaction verification, timestamped webhook-signature validation (with legacy `X-Paystack-Signature` fallback while the API secret remains active), and idempotent payment reconciliation. The checkout and reconciliation RPCs are callable only by the Supabase service role; the server derives the customer ID from the authenticated session. It still needs vendor bank-account verification, Paystack subaccount onboarding, a defined platform commission, automated refunds/disputes and tested payout rules before real payments can be enabled. Use the Paystack API secret only on the server. Configure the separate webhook signing secret (the `whsec_` value) in `PAYSTACK_WEBHOOK_SECRET`; test and live modes have different signing secrets. Verify the timestamped `Paystack-Signature` against the raw request body before processing any webhook. Never trust a browser-supplied price or payment-success redirect.
 
 
 ## Hosting and deployment
