@@ -34,6 +34,8 @@ export default function VendorDashboard() {
   const [foodQuantity,setFoodQuantity] = useState("1");
   const [foodUnit,setFoodUnit] = useState("kg");
   const [saleMode,setSaleMode] = useState("retail");
+  const [wholesalePrice,setWholesalePrice] = useState("");
+  const [wholesaleMinimum,setWholesaleMinimum] = useState("5");
   const [minimumOrder,setMinimumOrder] = useState("1");
   const [imageFile,setImageFile] = useState<File|null>(null);
   const [busy,setBusy] = useState(false);
@@ -88,7 +90,9 @@ export default function VendorDashboard() {
         condition:isFood?null:condition,price_kobo:Math.round(Number(price)*100),
         stock_quantity:Math.max(0,Math.floor(Number(stock))),
         food_quantity:isFood?Number(foodQuantity):null,food_unit:isFood?foodUnit:null,
-        sale_mode:saleMode,minimum_order_quantity:Number(minimumOrder),status:"draft"
+        sale_mode:saleMode,minimum_order_quantity:Number(minimumOrder),
+        wholesale_price_kobo:saleMode==="both"?Math.round(Number(wholesalePrice)*100):null,
+        wholesale_minimum_quantity:saleMode==="both"?Number(wholesaleMinimum):null,status:"draft"
       }).select("id").single();
       if (productError) throw productError;
       productId=product.id;
@@ -103,7 +107,7 @@ export default function VendorDashboard() {
       setMessage("Product submitted for review. It will appear in the public catalogue only after the marketplace team approves it.");
       const {data:updatedProducts}=await supabase.from("products").select("id,name,status,price_kobo,created_at,stock_quantity,condition,food_quantity,food_unit").eq("vendor_id",vendor.id).order("created_at",{ascending:false});
       setProductRows((updatedProducts||[]) as ProductRow[]);
-      setName("");setDescription("");setPrice("");setStock("1");setFoodQuantity("1");setImageFile(null);
+      setName("");setDescription("");setPrice("");setStock("1");setFoodQuantity("1");setWholesalePrice("");setWholesaleMinimum("5");setImageFile(null);
       const input=document.getElementById("vendor-product-photo") as HTMLInputElement|null;
       if(input) input.value="";
     } catch(e) {
@@ -141,7 +145,7 @@ export default function VendorDashboard() {
           <label>Category<select required value={categoryId} onChange={e=>setCategoryId(e.target.value)}>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
           <label>Product name<input required minLength={3} value={name} onChange={e=>setName(e.target.value)} placeholder="Enter a clear product name"/></label>
           <label>Description<textarea required minLength={10} value={description} onChange={e=>setDescription(e.target.value)} placeholder="Describe condition, specifications, size, compatibility or key details."/></label>
-          <label>Price (₦)<input required type="number" min="1" step="0.01" value={price} onChange={e=>setPrice(e.target.value)} placeholder="e.g. 25000"/></label>
+          <label>{saleMode==="wholesale"?"Wholesale price (₦)":saleMode==="both"?"Retail price (₦)":"Price (₦)"}<input required type="number" min="1" step="0.01" value={price} onChange={e=>setPrice(e.target.value)} placeholder="e.g. 25000"/></label>
           {isFood ? <div className="vendor-two">
             <label>Quantity per listing<input required type="number" min="0.001" step="0.001" value={foodQuantity} onChange={e=>setFoodQuantity(e.target.value)}/></label>
             <label>Unit<select value={foodUnit} onChange={e=>setFoodUnit(e.target.value)}>{["kg","basket","crate","bag","50kg bag","carton","piece","litre","paint bucket"].map(u=><option key={u}>{u}</option>)}</select></label>
@@ -151,8 +155,9 @@ export default function VendorDashboard() {
           </div>}
           <div className="vendor-two">
             <label>Sales mode<select value={saleMode} onChange={e=>setSaleMode(e.target.value)}><option value="retail">Retail</option><option value="wholesale">Wholesale</option><option value="both">Retail & wholesale</option></select></label>
-            <label>Minimum order quantity<input required type="number" min="0.001" step="0.001" value={minimumOrder} onChange={e=>setMinimumOrder(e.target.value)}/></label>
+            <label>{saleMode==="wholesale"?"Minimum wholesale order quantity":"Minimum retail order quantity"}<input required type="number" min="0.001" step="0.001" value={minimumOrder} onChange={e=>setMinimumOrder(e.target.value)}/></label>
           </div>
+          {saleMode==="both"&&<div className="vendor-two"><label>Wholesale price (₦)<input required type="number" min="1" step="0.01" value={wholesalePrice} onChange={e=>setWholesalePrice(e.target.value)} placeholder="Wholesale unit price"/></label><label>Minimum wholesale quantity<input required type="number" min="0.001" step="0.001" value={wholesaleMinimum} onChange={e=>setWholesaleMinimum(e.target.value)}/></label></div> }
           <label className="vendor-photo-label">Product photo<input id="vendor-product-photo" required type="file" accept="image/jpeg,image/png,image/webp,image/avif" onChange={e=>setImageFile(e.target.files?.[0]||null)}/><small><ImagePlus size={14}/> JPG, PNG, WebP or AVIF · max 5 MB</small></label>
           <button className="vendor-primary" disabled={busy||!categoryId}>{busy?"Submitting product...":"Submit for review"} <span>→</span></button>
         </form>
