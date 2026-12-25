@@ -154,7 +154,7 @@ export default function HomePage() {
           <div className="header-actions">
             <a className="header-action" href="/account"><UserRound/><span>Account</span></a>
             <button className="header-action"><Heart/><span>Saved</span><b>{saved.length || ""}</b></button>
-            <button className="header-action cart-action" onClick={()=>setNotice("Your cart contains "+cart.length+" item(s). Checkout will be enabled with payments integration.")}><ShoppingCart/><span>Cart</span><b>{cart.length}</b></button>
+            <button className="header-action cart-action" onClick={()=>{window.location.href="/checkout"}}><ShoppingCart/><span>Cart</span><b>{cart.length}</b></button>
           </div>
         </div>
         <nav className="nav-bar"><div className="wrap nav-inner">
