@@ -64,7 +64,7 @@ export default function AdminOrdersPage() {
           <div className="admin-kicker"><ShieldCheck size={15}/> MARKETPLACE OPERATIONS</div>
           <h1>Order management</h1>
           <p>Review customer orders, payment reconciliation and delivery details. Do not fulfil disputed or unpaid orders.</p>
-          <nav className="admin-switch"><Link href="/admin/vendors">Vendor applications</Link><Link href="/admin/products">Product review</Link><span>Orders</span></nav>
+          <nav className="admin-switch"><Link href="/admin/vendors">Vendor applications</Link><Link href="/admin/products">Product review</Link><span>Orders</span><Link href="/admin/deliveries">Rider deliveries</Link></nav>
         </div>
         {error && <div className="admin-error">{error}</div>}
         {message && <div className="admin-message">{message}</div>}
