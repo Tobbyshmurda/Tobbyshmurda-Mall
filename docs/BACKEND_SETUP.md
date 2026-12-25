@@ -53,7 +53,7 @@ Why Paystack:
 - Its published Nigeria local collection fee is 1.5% + ₦100, capped at ₦2,000; the ₦100 component is waived below ₦2,500.
 - Its published international card rate is 3.9% + ₦100 (American Express may be priced differently).
 - It supports marketplace-style split settlements through subaccounts and multi-split transactions, allowing one checkout to distribute proceeds among the platform and multiple vendors.
-- Its published transfer pricing is ₦10 / ₦25 / ₦50 by transfer band. A separate ₦50 statutory stamp duty applies to qualifying transfers of ₦10,000 or more from a Paystack balance.
+- Its published transfer pricing is ₦10 / ₦25 / ₦50 by transfer band.
 
 Flutterwave also supports multi-vendor subaccount splits, but its published Nigeria local collection rate is 2% plus 7.5% VAT on the processing fee (2.15% effective before other account-specific charges), and its international rate is 4.8%. Paystack is therefore the more economical default for the Nigeria-first launch based on the published rates reviewed.
 
