@@ -1,0 +1,89 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import { ArrowLeft, ClipboardList, ShieldCheck } from "lucide-react";
+
+type Order = {
+  id: string;
+  order_number: string;
+  customer_id: string;
+  delivery_address: { recipient_name?: string; phone?: string; state?: string; city?: string; address_line?: string; landmark?: string; delivery_instructions?: string };
+  subtotal_kobo: number;
+  delivery_fee_kobo: number;
+  platform_fee_kobo: number;
+  total_kobo: number;
+  status: string;
+  created_at: string;
+  order_items: Array<{ product_name_snapshot: string; quantity: number; unit_price_kobo: number; line_total_kobo: number; vendor_profiles?: { business_name?: string } | null }>;
+  payments: Array<{ provider: string; provider_reference: string; status: string; amount_kobo: number; verified_at: string | null }>;
+};
+
+const money = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
+
+export default function AdminOrdersPage() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  async function load() {
+    setLoading(true); setError("");
+    try {
+      const response = await fetch("/api/admin/orders", { cache: "no-store" });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || "Could not load orders.");
+      setOrders(body.orders || []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load orders.");
+    } finally { setLoading(false); }
+  }
+
+  useEffect(() => { void load(); }, []);
+
+  return (
+    <main className="admin-page">
+      <header className="admin-top"><Link href="/"><ArrowLeft size={16}/> Back to the mall</Link><span>tobbyshmurda<span>mall.</span></span></header>
+      <section className="admin-wrap">
+        <div className="admin-heading">
+          <div className="admin-kicker"><ShieldCheck size={15}/> MARKETPLACE OPERATIONS</div>
+          <h1>Order management</h1>
+          <p>Review customer orders, payment reconciliation and delivery details. Do not fulfil disputed or unpaid orders.</p>
+          <nav className="admin-switch"><Link href="/admin/vendors">Vendor applications</Link><Link href="/admin/products">Product review</Link><span>Orders</span></nav>
+        </div>
+        {error && <div className="admin-error">{error}</div>}
+        {loading ? <p className="admin-empty">Loading marketplace orders...</p> : orders.length ? (
+          <div className="admin-vendor-list">
+            {orders.map(order => (
+              <article className="admin-vendor-card" key={order.id}>
+                <div className="admin-vendor-head">
+                  <div><small>{order.order_number}</small><h2>{order.delivery_address?.recipient_name || "Customer order"}</h2></div>
+                  <span className={`admin-status ${order.status === "paid" || order.status === "delivered" ? "status-verified" : order.status === "disputed" || order.status === "cancelled" ? "status-rejected" : ""}`}>{order.status.replaceAll("_", " ")}</span>
+                </div>
+                <div className="admin-vendor-details">
+                  <span>{new Date(order.created_at).toLocaleString("en-NG")}</span>
+                  <span>{order.delivery_address?.phone || "No phone"}</span>
+                  <strong>{money(order.total_kobo)}</strong>
+                </div>
+                <p className="admin-product-description">{[order.delivery_address?.address_line, order.delivery_address?.landmark, order.delivery_address?.city, order.delivery_address?.state].filter(Boolean).join(", ")}</p>
+                <div className="vendor-listings">
+                  {order.order_items?.map((item, index) => (
+                    <div className="vendor-list-row" key={index}>
+                      <div><b>{item.product_name_snapshot}</b><small>{item.vendor_profiles?.business_name || "Seller"} · Qty {item.quantity} · {money(item.unit_price_kobo)} each</small></div>
+                      <strong>{money(item.line_total_kobo)}</strong>
+                    </div>
+                  ))}
+                </div>
+                <div className="admin-vendor-details">
+                  {order.payments?.map(payment => <span key={payment.provider_reference}>Payment: {payment.provider} · {payment.status} · {payment.provider_reference}</span>)}
+                </div>
+                {order.status === "disputed" && <div className="admin-error">Action required: payment captured but stock could not be deducted. Review and refund this order.</div>}
+                {order.status === "awaiting_payment" && <div className="admin-document">Awaiting verified payment. Do not dispatch goods.</div>}
+              </article>
+            ))}
+          </div>
+        ) : <div className="admin-empty"><ClipboardList size={28}/><b>No orders have been placed</b><span>Customer orders will appear here after checkout.</span><button onClick={load}>Refresh</button></div>}
+      </section>
+      <footer className="vendor-footer">Access is restricted to the server-side MALL_ADMIN_EMAILS allowlist.</footer>
+    </main>
+  );
+}
