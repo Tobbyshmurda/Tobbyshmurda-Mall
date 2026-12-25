@@ -56,7 +56,7 @@ export async function PATCH(request: Request) {
   catch { return NextResponse.json({ error: "Invalid request body." }, { status: 400 }); }
 
   const allowedStatuses = ["under_review", "verified", "rejected", "suspended"];
-  if (!body.vendorId || !allowedStatuses.includes(body.status || "")) {
+  if (!body.vendorId || !allowedStatuses.includes(body.status || "") || (body.notes !== undefined && typeof body.notes !== "string")) {
     return NextResponse.json({ error: "A vendor ID and valid review status are required." }, { status: 400 });
   }
 
