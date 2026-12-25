@@ -57,8 +57,8 @@ export async function PATCH(request:Request) {
   if(status==="picked_up")update.picked_up_at=now;
   if(status==="in_transit")update.dispatched_at=now;
   if(status==="delivered"){update.delivered_at=now;update.proof_of_delivery_path=proofPath;}
-  const {data:updated,error:updateError}=await ctx.admin.from("delivery_assignments").update(update).eq("id",current.id).eq("rider_id",ctx.rider.id).select("id,status,picked_up_at,dispatched_at,delivered_at").single();
-  if(updateError){if(proofPath)await ctx.admin.storage.from("delivery-proofs").remove([proofPath]);return NextResponse.json({error:"Could not update delivery."},{status:500});}
+  const {data:updated,error:updateError}=await ctx.admin.from("delivery_assignments").update(update).eq("id",current.id).eq("rider_id",ctx.rider.id).eq("status",current.status).select("id,status,picked_up_at,dispatched_at,delivered_at").maybeSingle();
+  if(updateError||!updated){if(proofPath)await ctx.admin.storage.from("delivery-proofs").remove([proofPath]);return NextResponse.json({error:"Delivery changed in another request. Refresh and try again."},{status:409});}
   const fulfilmentStatus=status==="picked_up"?"ready_for_pickup":status==="in_transit"?"in_transit":status==="delivered"?"delivered":status;
   const fulfilmentUpdate:Record<string,unknown>={status:fulfilmentStatus};
   if(status==="in_transit")fulfilmentUpdate.dispatched_at=now;
