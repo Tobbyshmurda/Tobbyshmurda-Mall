@@ -86,7 +86,7 @@ export default function VendorDashboard() {
         vendor_id:vendor.id,category_id:categoryId,department_slug:department,
         name,slug:`${slugBase}-${crypto.randomUUID().slice(0,8)}`,description,
         condition:isFood?null:condition,price_kobo:Math.round(Number(price)*100),
-        stock_quantity:isFood?0:Math.max(0,Math.floor(Number(stock))),
+        stock_quantity:Math.max(0,Math.floor(Number(stock))),
         food_quantity:isFood?Number(foodQuantity):null,food_unit:isFood?foodUnit:null,
         sale_mode:saleMode,minimum_order_quantity:Number(minimumOrder),status:"draft"
       }).select("id").single();
@@ -145,7 +145,7 @@ export default function VendorDashboard() {
           {isFood ? <div className="vendor-two">
             <label>Quantity per listing<input required type="number" min="0.001" step="0.001" value={foodQuantity} onChange={e=>setFoodQuantity(e.target.value)}/></label>
             <label>Unit<select value={foodUnit} onChange={e=>setFoodUnit(e.target.value)}>{["kg","basket","crate","bag","50kg bag","carton","piece","litre","paint bucket"].map(u=><option key={u}>{u}</option>)}</select></label>
-          </div> : <div className="vendor-two">
+          </div><label>Available stock (number of sale units)<input required type="number" min="0" step="1" value={stock} onChange={e=>setStock(e.target.value)}/></label> : <div className="vendor-two">
             <label>Product condition<select value={condition} onChange={e=>setCondition(e.target.value)}><option value="new">New</option><option value="fairly_used">Fairly Used</option></select></label>
             <label>Stock quantity<input required type="number" min="0" step="1" value={stock} onChange={e=>setStock(e.target.value)}/></label>
           </div>}
