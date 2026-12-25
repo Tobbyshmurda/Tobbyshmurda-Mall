@@ -18,11 +18,17 @@ async function getAdmin() {
 export async function GET() {
   const ctx=await getAdmin(); if("response" in ctx) return ctx.response;
   const [{data:riders,error:riderError},{data:fulfilments,error:fulfilmentError}]=await Promise.all([
-    ctx.admin.from("rider_profiles").select("id,full_name,phone,state,city,vehicle_type,verification_status").order("created_at",{ascending:false}),
+    ctx.admin.from("rider_profiles").select("id,full_name,phone,state,city,vehicle_type,verification_status,verification_document_path").order("created_at",{ascending:false}),
     ctx.admin.from("fulfilments").select("id,order_id,vendor_id,delivery_mode,status,created_at,orders(order_number,delivery_address),vendor_profiles(business_name),delivery_assignments(id,rider_id,status,rider_profiles(full_name))").order("created_at",{ascending:false}).limit(100)
   ]);
   if(riderError||fulfilmentError) return NextResponse.json({error:"Could not load delivery operations."},{status:500});
-  return NextResponse.json({riders:riders||[],fulfilments:fulfilments||[]});
+  const safeRiders = await Promise.all((riders||[]).map(async rider => {
+    const {verification_document_path: path,...safe} = rider;
+    if (!path) return {...safe,verification_document_url:null};
+    const {data:signed} = await ctx.admin.storage.from("vendor-verification").createSignedUrl(path,300);
+    return {...safe,verification_document_url:signed?.signedUrl||null};
+  }));
+  return NextResponse.json({riders:safeRiders,fulfilments:fulfilments||[]});
 }
 
 export async function PATCH(request:Request) {
