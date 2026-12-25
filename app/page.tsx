@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import {
   ArrowRight, BadgeCheck, ChevronDown, ChevronRight, Heart, MapPin,
@@ -138,7 +138,7 @@ export default function HomePage() {
     return catalogue.filter(p => p.id !== selected.id && p.category === selected.category && p.subcategory === selected.subcategory);
   },[catalogue,selected]);
 
-  async function submitFitment(event:React.FormEvent<HTMLFormElement>) {
+  async function submitFitment(event:FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selected || !catalogueLive) return;
     setFitmentBusy(true); setFitmentNotice("");
