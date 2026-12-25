@@ -47,7 +47,7 @@ export default function ProductReviewPage() {
   return <main className="admin-page">
     <header className="admin-top"><Link href="/"><ArrowLeft size={16}/> Back to the mall</Link><span>tobbyshmurda<span>mall.</span></span></header>
     <section className="admin-wrap">
-      <div className="admin-heading"><div className="admin-kicker"><ShieldCheck size={15}/> MARKETPLACE OPERATIONS</div><h1>Product moderation</h1><p>Check product details, condition, pricing and photos before publishing a listing.</p><nav className="admin-switch"><Link href="/admin/vendors">Vendor applications</Link><span>Product review</span></nav></div>
+      <div className="admin-heading"><div className="admin-kicker"><ShieldCheck size={15}/> MARKETPLACE OPERATIONS</div><h1>Product moderation</h1><p>Check product details, condition, pricing and photos before publishing a listing.</p><nav className="admin-switch"><Link href="/admin/vendors">Vendor applications</Link><span>Product review</span><Link href="/admin/orders">Orders</Link></nav></div>
       {message&&<div className="admin-message">{message}</div>}{error&&<div className="admin-error">{error}</div>}
       {loading?<p className="admin-empty">Loading products for review...</p>:products.length===0?<div className="admin-empty"><PackageCheck size={28}/><b>No products waiting for review</b><span>New vendor submissions will appear here.</span><button onClick={load}>Refresh</button></div>:
       <div className="admin-product-list">{products.map(p=><article className="admin-product-card" key={p.id}>
