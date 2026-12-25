@@ -9,6 +9,7 @@ type User = { id: string; email?: string };
 
 export default function AccountPage() {
   const [user, setUser] = useState<User | null>(null);
+  const [vendorStatus, setVendorStatus] = useState<string | null>(null);
   const [mode, setMode] = useState<"signin" | "signup">("signup");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -34,6 +35,13 @@ export default function AccountPage() {
     return () => listener.subscription.unsubscribe();
   }, []);
 
+  useEffect(() => {
+    if (!user) { setVendorStatus(null); return; }
+    const supabase = createClient();
+    supabase.from("vendor_profiles").select("verification_status").eq("user_id", user.id).maybeSingle()
+      .then(({ data }) => setVendorStatus(data?.verification_status ?? null));
+  }, [user]);
+
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true); setError(""); setMessage("");
@@ -41,7 +49,7 @@ export default function AccountPage() {
       const supabase = createClient();
       if (mode === "signup") {
         const { data, error: authError } = await supabase.auth.signUp({
-          email, password, options: { data: { full_name: fullName } }
+          email, password, options: { data: { full_name: fullName }, emailRedirectTo: `${window.location.origin}/account` }
         });
         if (authError) throw authError;
         if (data.user && !data.session) {
@@ -75,6 +83,7 @@ export default function AccountPage() {
         address: address || null
       });
       if (insertError) throw insertError;
+      setVendorStatus("pending");
       setMessage("Your vendor application has been submitted. Your account is pending verification; you cannot publish products until approved.");
       setBusinessName(""); setPhone(""); setState(""); setCity(""); setAddress("");
     } catch (e) {
@@ -107,7 +116,7 @@ export default function AccountPage() {
             <p className="account-small">By continuing, you agree to use the marketplace responsibly. Keep your password private.</p>
           </> : <>
             <div className="account-signed"><BadgeCheck size={20}/><div><b>Signed in</b><small>{user.email}</small></div><button onClick={signOut}>Sign out</button></div>
-            <h2>Apply to become a vendor</h2><p className="account-panel-copy">Applications are reviewed before a seller can publish products or accept orders.</p>
+            {vendorStatus ? <div className="vendor-status"><BadgeCheck size={22}/><b>Vendor application: {vendorStatus.replace("_", " ")}</b><p>Your seller profile is already on file. Product publishing remains unavailable until your application is verified by the marketplace team.</p></div> : <><h2>Apply to become a vendor</h2><p className="account-panel-copy">Applications are reviewed before a seller can publish products or accept orders.</p>
             <form className="account-form" onSubmit={applyAsVendor}>
               <label>Business / store name<input required value={businessName} onChange={e => setBusinessName(e.target.value)} placeholder="Your shop or business name"/></label>
               <label>Business type<select value={businessType} onChange={e => setBusinessType(e.target.value)}><option value="individual">Individual seller</option><option value="registered_business">Registered business</option></select></label>
@@ -115,7 +124,7 @@ export default function AccountPage() {
               <div className="account-two"><label>State<input required value={state} onChange={e => setState(e.target.value)} placeholder="e.g. Enugu"/></label><label>City<input required value={city} onChange={e => setCity(e.target.value)} placeholder="e.g. Enugu"/></label></div>
               <label>Business address <small>(optional)</small><textarea value={address} onChange={e => setAddress(e.target.value)} placeholder="Street, area and landmark"/></label>
               <button className="account-submit" disabled={busy}>{busy ? "Submitting..." : "Submit vendor application"} <span>→</span></button>
-            </form>
+            </form></>}
           </>}
         </section>
       </div>
