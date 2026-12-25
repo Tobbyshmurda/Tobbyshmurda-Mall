@@ -27,7 +27,7 @@ export async function GET() {
   const result = await getAdminContext();
   if ("response" in result) return result.response;
   const { data, error } = await result.admin.from("products")
-    .select("id,name,description,department_slug,condition,price_kobo,wholesale_price_kobo,wholesale_minimum_quantity,sale_mode,food_quantity,food_unit,status,created_at,vendor_profiles(business_name,phone),categories(name),product_images(storage_path,alt_text)")
+    .select("id,name,description,department_slug,condition,price_kobo,wholesale_price_kobo,wholesale_minimum_quantity,sale_mode,compatibility_details,food_quantity,food_unit,status,created_at,vendor_profiles(business_name,phone),categories(name),product_images(storage_path,alt_text)")
     .eq("status", "pending_review").order("created_at", { ascending: true });
   if (error) return NextResponse.json({ error: "Could not load products awaiting review." }, { status: 500 });
   const products = (data || []).map(product => {
