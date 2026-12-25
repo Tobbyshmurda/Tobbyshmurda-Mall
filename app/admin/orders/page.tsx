@@ -16,7 +16,7 @@ type Order = {
   status: string;
   created_at: string;
   order_items: Array<{ product_name_snapshot: string; quantity: number; unit_price_kobo: number; line_total_kobo: number; vendor_profiles?: { business_name?: string } | null }>;
-  payments: Array<{ provider: string; provider_reference: string; status: string; amount_kobo: number; verified_at: string | null; refunds?: Array<{ id: string; provider_refund_reference: string; status: string; amount_kobo: number; reason: string }> }>;
+  payments: Array<{ provider: string; provider_reference: string; status: string; amount_kobo: number; verified_at: string | null; refunds?: Array<{ id: string; provider_refund_reference: string; status: string; amount_kobo: number; reason: string }> }>;\n  fulfilments: Array<{ id: string; delivery_mode: string; status: string; carrier_name: string | null; tracking_reference: string | null; proof_url: string | null; dispatched_at: string | null; delivered_at: string | null; vendor_profiles?: { business_name?: string } | null }>;
 };
 
 const money = (kobo: number) => "₦" + Math.round(kobo / 100).toLocaleString("en-NG");
@@ -92,6 +92,7 @@ export default function AdminOrdersPage() {
                 <div className="admin-vendor-details">
                   {order.payments?.map(payment => <span key={payment.provider_reference}>Payment: {payment.provider} · {payment.status} · {payment.provider_reference}</span>)}
                 </div>
+                {order.fulfilments?.length > 0 && <div className="vendor-listings"><b>Delivery fulfilments</b>{order.fulfilments.map(delivery => <div className="vendor-list-row" key={delivery.id}><div><b>{delivery.vendor_profiles?.business_name || "Seller"} · {delivery.delivery_mode.replaceAll("_"," ")} · {delivery.status.replaceAll("_"," ")}</b><small>{delivery.carrier_name || "Carrier pending"}{delivery.tracking_reference ? " · Tracking: " + delivery.tracking_reference : ""}{delivery.dispatched_at ? " · Dispatched " + new Date(delivery.dispatched_at).toLocaleString("en-NG") : ""}{delivery.delivered_at ? " · Delivered " + new Date(delivery.delivered_at).toLocaleString("en-NG") : ""}</small>{delivery.proof_url && <p className="admin-document"><a href={delivery.proof_url} target="_blank" rel="noreferrer">View private proof of delivery ↗</a></p>}</div></div>)}</div>}
                 {order.status === "disputed" && <div className="admin-error">Action required: payment captured but stock could not be deducted. Review and refund this order.</div>}
                 {order.payments?.flatMap(payment => payment.refunds || []).map(refund => <div className="admin-document" key={refund.id}>Refund {refund.provider_refund_reference}: {refund.status} · {money(refund.amount_kobo)}</div>)}
                 {order.status === "disputed" && order.payments?.some(payment => payment.status === "successful" && (!payment.refunds?.length || payment.refunds.every(refund => refund.status === "failed"))) && <div className="admin-actions"><button className="reject" disabled={!!refundBusy} onClick={() => issueRefund(order)}>{refundBusy === order.id ? "Submitting refund..." : "Issue full refund"}</button></div>}
