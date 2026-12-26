@@ -57,3 +57,7 @@ The storefront's sample catalogue is demonstration content when no approved acti
 The Mall uses its own Supabase project under Tobbyshmurda Tech and does not share infrastructure with Yorùbá Native Speaker. Keep all service-role and payment secrets server-side. Configure the admin allowlist using the server-only `MALL_ADMIN_EMAILS` environment variable. Payment verification, refunds and privileged order-state changes must run only on trusted server code.
 
 See [docs/BACKEND_SETUP.md](docs/BACKEND_SETUP.md) for environment setup, database state and launch requirements.
+
+## Deployment note
+
+Cloudflare Workers production builds must receive `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` as build-time variables. Keep `SUPABASE_SECRET_KEY`, `PAYSTACK_SECRET_KEY`, and `PAYSTACK_WEBHOOK_SECRET` as runtime secrets only; never commit credential values to this repository.
