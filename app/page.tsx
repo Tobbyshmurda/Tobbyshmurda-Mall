@@ -190,6 +190,14 @@ export default function HomePage() {
         {showDepartments && <div className="department-popover wrap"><div className="popover-heading">Shop by department <button onClick={()=>setShowDepartments(false)}><X size={17}/></button></div><div className="department-menu">{departments.map(d=><button key={d.name} onClick={()=>chooseDepartment(d.name)}><d.icon size={19}/><span>{d.name}<small>{d.detail}</small></span><ChevronRight size={15}/></button>)}</div></div>}
       </header>
 
+      <nav className="mobile-quick-nav" aria-label="Quick navigation">
+        <a href="/" aria-label="Home"><Store/><span>Home</span></a>
+        <button onClick={()=>setShowDepartments(!showDepartments)} aria-label="Browse categories"><Menu/><span>Categories</span></button>
+        <a href="/account" aria-label="Sign in or account"><UserRound/><span>Account</span></a>
+        <button onClick={()=>setNotice("Your saved items are kept on this device for now.")} aria-label="Saved items"><Heart/><span>Saved</span>{saved.length>0&&<b>{saved.length}</b>}</button>
+        <a href="/checkout" aria-label="Shopping cart"><ShoppingCart/><span>Cart</span>{cart.length>0&&<b>{cart.length}</b>}</a>
+      </nav>
+
       <section className="hero wrap">
         <div className="hero-copy"><div className="eyebrow"><Sparkles size={14}/> THE MARKETPLACE THAT GETS YOU</div><h1>Good finds.<br/><em>Great living.</em></h1><p>From everyday essentials to hard-to-find parts, fresh food and your favourite meals. Discover it all in one place.</p><div className="hero-buttons"><button className="button-primary" onClick={()=>document.getElementById("catalogue")?.scrollIntoView({behavior:"smooth"})}>Explore the mall <ArrowRight size={17}/></button><button className="button-quiet" onClick={()=>{setCondition("Fairly used");document.getElementById("catalogue")?.scrollIntoView({behavior:"smooth"})}}>Shop fairly used</button></div><div className="hero-trust"><span><BadgeCheck size={16}/> Verified sellers</span><span><Truck size={16}/> Flexible delivery</span><span><PackageSearch size={16}/> More ways to find</span></div></div>
         <div className="hero-visual"><div className="hero-photo"></div><div className="hero-float float-top"><span className="float-icon"><Store size={17}/></span><span><b>One mall, many stores</b><small>Discover trusted vendors</small></span></div><div className="hero-float float-bottom"><span className="float-icon orange"><Zap size={17}/></span><span><b>Find the hard-to-find</b><small>Parts, produce and more</small></span></div><div className="hero-stamp">YOUR<br/>MALL.<br/><b>YOUR WAY.</b></div></div>
