@@ -244,7 +244,8 @@ export default function HomePage() {
           <div className="supply-note"><b>Built for the whole value chain</b><span>Seller listings can describe location, quantities and wholesale terms. Dedicated recurring availability calendars, buyer requests and supplier matching need a separate live workflow before they can be offered as active features.</span><a href="/account">Register as a producer or supplier <ArrowRight size={15}/></a></div>
         </div>
       </section>
-\n      <section className="hospitality wrap" id="hospitality"><div className="hospitality-image"></div><div className="hospitality-copy"><div className="eyebrow">YOUR TABLE, YOUR TERMS</div><h2>Your favourite spot,<br/><em>without the trip.</em></h2><p>Explore bar and restaurant menus, order your favourites and choose delivery or pickup. Good food and good times, made easier.</p><button className="button-primary" onClick={()=>chooseDepartment("Bars & restaurants")}>Explore menus <ArrowRight size={17}/></button></div></section>
+
+      <section className="hospitality wrap" id="hospitality"><div className="hospitality-image"></div><div className="hospitality-copy"><div className="eyebrow">YOUR TABLE, YOUR TERMS</div><h2>Your favourite spot,<br/><em>without the trip.</em></h2><p>Explore bar and restaurant menus, order your favourites and choose delivery or pickup. Good food and good times, made easier.</p><button className="button-primary" onClick={()=>chooseDepartment("Bars & restaurants")}>Explore menus <ArrowRight size={17}/></button></div></section>
 
       <section className="vendor-cta wrap"><div><div className="eyebrow">GROW WITH THE MALL</div><h2>Have something to sell?</h2><p>Bring your business, your products and your customers to one growing marketplace.</p></div><button className="button-primary" onClick={()=>{window.location.href="/account"}}>Become a vendor <ArrowRight size={17}/></button></section>
 
