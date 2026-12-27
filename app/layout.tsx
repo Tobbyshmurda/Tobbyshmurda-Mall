@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Tobbyshmurda Mall | Everything you need, all in one mall",
-  description: "Shop new and fairly used products, discover hard-to-find spare parts, buy foodstuffs and order from bars and restaurants on Tobbyshmurda Mall.",
+  description: "A Nigeria-first marketplace connecting shoppers, farmers, fishers, producers, wholesalers, retailers and service providers with everyday goods, food, specialist supplies and flexible fulfilment.",
   applicationName: "Tobbyshmurda Mall",
   openGraph: {
     title: "Tobbyshmurda Mall",
