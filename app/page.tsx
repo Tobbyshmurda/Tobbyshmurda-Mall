@@ -51,9 +51,10 @@ export default function HomePage() {
   const [selected,setSelected] = useState<Product|null>(null);
   const [cart,setCart] = useState<string[]>([]);
   const [saved,setSaved] = useState<string[]>([]);
+  const [showSavedOnly,setShowSavedOnly] = useState(false);
   const [showDepartments,setShowDepartments] = useState(false);
   const [notice,setNotice] = useState("");
-  const [catalogue,setCatalogue] = useState<Product[]>(products);
+  const [catalogue,setCatalogue] = useState<Product[]>([]);
   const [catalogueLive,setCatalogueLive] = useState(false);
   const [shoppingStateReady,setShoppingStateReady] = useState(false);
   const [fitmentVehicleType,setFitmentVehicleType] = useState("automobile");
@@ -102,7 +103,7 @@ export default function HomePage() {
           .select("id,name,department_slug,condition,price_kobo,wholesale_price_kobo,wholesale_minimum_quantity,sale_mode,compatibility_details,food_quantity,food_unit,categories(name),product_images(storage_path,sort_order)")
           .eq("status", "active").order("created_at", { ascending: false }).limit(60);
         if (!active || error) return;
-        if (!data || data.length === 0) { setCatalogue(products); setCatalogueLive(false); return; }
+        if (!data || data.length === 0) { setCatalogue([]); setCatalogueLive(true); return; }
         const mapped: Product[] = data.map((row: any) => {
           const departmentName = departments.find(d => d.name.toLowerCase().replace(/ & /g, "-").replace(/ /g, "-") === row.department_slug)?.name
             || ({ "phones-tablets": "Phones & tablets", "bars-restaurants": "Bars & restaurants", "home-living": "Home & living", "watches-accessories": "Watches & accessories" } as Record<string,string>)[row.department_slug]
@@ -129,10 +130,11 @@ export default function HomePage() {
   }, []);
 
   const filtered = useMemo(() => catalogue.filter(p =>
+    (!showSavedOnly || saved.includes(p.id)) &&
     (department === "All products" || p.category === department) &&
     (condition === "All" || p.condition === condition) &&
     (query.trim() === "" || [p.name,p.category,p.subcategory].join(" ").toLowerCase().includes(query.toLowerCase()))
-  ),[catalogue,department,condition,query]);
+  ),[catalogue,department,condition,query,showSavedOnly,saved]);
 
   const suggestions = useMemo(() => {
     if (!selected) return [];
@@ -162,7 +164,14 @@ export default function HomePage() {
     window.setTimeout(()=>setNotice(""),2200);
   }
 
+  function viewSavedItems() {
+    if (!saved.length) { setNotice("You have not saved any products yet."); return; }
+    setDepartment("All products"); setCondition("All"); setQuery(""); setShowSavedOnly(true);
+    document.getElementById("catalogue")?.scrollIntoView({behavior:"smooth"});
+  }
+
   function chooseDepartment(name:string) {
+    setShowSavedOnly(false);
     setDepartment(name);
     setCondition("All");
     setShowDepartments(false);
@@ -179,7 +188,7 @@ export default function HomePage() {
           <div className="search-box"><Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search products, brands, categories, spare parts..."/><button onClick={()=>document.getElementById("catalogue")?.scrollIntoView({behavior:"smooth"})}>Search</button></div>
           <div className="header-actions">
             <a className="header-action account-action" href="/account" aria-label="Sign in or create account"><UserRound/><span>Sign in</span></a>
-            <button className="header-action" aria-label={`Saved items, ${saved.length}`} onClick={()=>setNotice("Your saved items are kept on this device for now.")}><Heart/><span>Saved</span><b>{saved.length || ""}</b></button>
+            <button className="header-action" aria-label={`Saved items, ${saved.length}`} onClick={viewSavedItems}><Heart/><span>Saved</span><b>{saved.length || ""}</b></button>
             <button className="header-action cart-action" aria-label={`Shopping cart, ${cart.length} items`} onClick={()=>{window.location.href="/checkout"}}><ShoppingCart/><span>Cart</span><b>{cart.length}</b></button>
           </div>
         </div>
@@ -194,7 +203,7 @@ export default function HomePage() {
         <a href="/" aria-label="Home"><Store/><span>Home</span></a>
         <button onClick={()=>setShowDepartments(!showDepartments)} aria-label="Browse categories"><Menu/><span>Categories</span></button>
         <a href="/account" aria-label="Sign in or account"><UserRound/><span>Account</span></a>
-        <button onClick={()=>setNotice("Your saved items are kept on this device for now.")} aria-label="Saved items"><Heart/><span>Saved</span>{saved.length>0&&<b>{saved.length}</b>}</button>
+        <button onClick={viewSavedItems} aria-label="Saved items"><Heart/><span>Saved</span>{saved.length>0&&<b>{saved.length}</b>}</button>
         <a href="/checkout" aria-label="Shopping cart"><ShoppingCart/><span>Cart</span>{cart.length>0&&<b>{cart.length}</b>}</a>
       </nav>
 
@@ -205,7 +214,7 @@ export default function HomePage() {
 
       <section className="trust-strip"><div className="wrap trust-grid"><div><BadgeCheck/><span><b>Verified vendors</b><small>Shop with more confidence</small></span></div><div><Truck/><span><b>Flexible delivery</b><small>Delivery or seller dispatch</small></span></div><div><PackageSearch/><span><b>Hard-to-find parts</b><small>Search specialist listings</small></span></div><div><ShoppingBag/><span><b>One easy checkout</b><small>Your marketplace, simplified</small></span></div></div></section>
 
-      <section className="section wrap"><div className="section-heading"><div><div className="eyebrow">FIND YOUR SOMETHING</div><h2>Shop by department</h2><p>Explore the things you need, all under one roof.</p></div><button className="text-link" onClick={()=>{setDepartment("All products");setCondition("All")}}>View all products <ArrowRight size={16}/></button></div><div className="department-grid">{departments.map((d,i)=><button className="department-card" key={d.name} onClick={()=>chooseDepartment(d.name)}><span className={"department-icon tone-"+(i%5)}><d.icon size={22}/></span><span><b>{d.name}</b><small>{d.detail}</small></span><ChevronRight size={16}/></button>)}</div></section>
+      <section className="section wrap"><div className="section-heading"><div><div className="eyebrow">FIND YOUR SOMETHING</div><h2>Shop by department</h2><p>Explore the things you need, all under one roof.</p></div><button className="text-link" onClick={()=>{setDepartment("All products");setCondition("All");setShowSavedOnly(false)}}>View all products <ArrowRight size={16}/></button></div><div className="department-grid">{departments.map((d,i)=><button className="department-card" key={d.name} onClick={()=>chooseDepartment(d.name)}><span className={"department-icon tone-"+(i%5)}><d.icon size={22}/></span><span><b>{d.name}</b><small>{d.detail}</small></span><ChevronRight size={16}/></button>)}</div></section>
 
       <section className="feature-banners wrap">
         <button className="feature-card feature-new" onClick={()=>{setCondition("New");setDepartment("All products");document.getElementById("catalogue")?.scrollIntoView({behavior:"smooth"})}}><span className="feature-kicker">FRESH FINDS</span><b>New products,<br/>new possibilities.</b><span className="feature-link">Shop new <ArrowRight size={15}/></span></button>
@@ -216,7 +225,7 @@ export default function HomePage() {
       <section className="section catalogue-section" id="catalogue"><div className="wrap">
         <div className="section-heading"><div><div className="eyebrow">A GOOD PLACE TO START</div><h2>Explore the marketplace</h2><p>Relevant finds, selected for easy discovery.</p></div><div className="catalogue-count">{filtered.length} products shown · {catalogueLive ? "Live listings" : "Preview catalogue"}</div></div>
         <div className="filter-row"><div className="filter-tabs">{["All","New","Fairly used"].map(c=><button key={c} className={condition===c?"active":""} onClick={()=>setCondition(c)}>{c==="All"?"All products":c}</button>)}</div><label className="category-select"><SlidersHorizontal size={16}/><select value={department} onChange={e=>setDepartment(e.target.value)}><option>All products</option>{departments.map(d=><option key={d.name}>{d.name}</option>)}</select></label></div>
-        {filtered.length ? <div className="product-grid">{filtered.map(p=><article className="product-card" key={p.id}><button className="product-image" onClick={()=>setSelected(p)}><img src={p.image} alt={p.name}/>{p.tag&&<span className="product-tag">{p.tag}</span>}{p.condition && <span className={"condition-tag "+(p.condition==="New"?"is-new":"is-used")}>{p.condition}</span>}{!p.condition && p.foodUnit && <span className="condition-tag is-new">By quantity</span>}</button><button className={"save-button "+(saved.includes(p.id)?"saved":"")} aria-label="Save product" onClick={()=>setSaved(s=>s.includes(p.id)?s.filter(x=>x!==p.id):[...s,p.id])}><Heart size={17} fill={saved.includes(p.id)?"currentColor":"none"}/></button><div className="product-info"><small className="product-category">{p.category} · {p.subcategory}</small><button className="product-name" onClick={()=>setSelected(p)}>{p.name}</button><div className="product-rating">{p.reviews ? <>★ <b>{p.rating}</b> <span>({p.reviews})</span></> : <span>No reviews yet</span>}</div><div className="product-bottom"><b>{p.saleMode==="wholesale"?"Wholesale "+money(p.price):money(p.price)}</b><button aria-label="Add to cart" onClick={()=>addToCart(p.id)}><Plus size={17}/></button></div>{p.wholesalePrice && <div className="product-wholesale">Wholesale {money(p.wholesalePrice)} · min. {p.wholesaleMinimum}</div>}<div className="product-location"><MapPin size={12}/>{p.foodQuantity ? `${p.foodQuantity} ${p.foodUnit} · ` : ""}{p.location}</div></div></article>)}</div> : <div className="empty-state"><PackageSearch size={32}/><b>No matching products yet</b><span>Try another search or select a different category.</span><button onClick={()=>{setQuery("");setDepartment("All products");setCondition("All")}}>Clear filters</button></div>}
+        {filtered.length ? <div className="product-grid">{filtered.map(p=><article className="product-card" key={p.id}><button className="product-image" onClick={()=>setSelected(p)}><img src={p.image} alt={p.name}/>{p.tag&&<span className="product-tag">{p.tag}</span>}{p.condition && <span className={"condition-tag "+(p.condition==="New"?"is-new":"is-used")}>{p.condition}</span>}{!p.condition && p.foodUnit && <span className="condition-tag is-new">By quantity</span>}</button><button className={"save-button "+(saved.includes(p.id)?"saved":"")} aria-label="Save product" onClick={()=>setSaved(s=>s.includes(p.id)?s.filter(x=>x!==p.id):[...s,p.id])}><Heart size={17} fill={saved.includes(p.id)?"currentColor":"none"}/></button><div className="product-info"><small className="product-category">{p.category} · {p.subcategory}</small><button className="product-name" onClick={()=>setSelected(p)}>{p.name}</button><div className="product-rating">{p.reviews ? <>★ <b>{p.rating}</b> <span>({p.reviews})</span></> : <span>No reviews yet</span>}</div><div className="product-bottom"><b>{p.saleMode==="wholesale"?"Wholesale "+money(p.price):money(p.price)}</b><button aria-label="Add to cart" onClick={()=>addToCart(p.id)}><Plus size={17}/></button></div>{p.wholesalePrice && <div className="product-wholesale">Wholesale {money(p.wholesalePrice)} · min. {p.wholesaleMinimum}</div>}<div className="product-location"><MapPin size={12}/>{p.foodQuantity ? `${p.foodQuantity} ${p.foodUnit} · ` : ""}{p.location}</div></div></article>)}</div> : <div className="empty-state"><PackageSearch size={32}/><b>{showSavedOnly ? "Your saved products" : catalogueLive ? "No live listings yet" : "Live catalogue is not connected yet"}</b><span>{showSavedOnly ? "Save products with the heart icon and they will appear here." : catalogueLive ? "Approved seller listings will appear here as they become available." : "The storefront is not showing sample products as real inventory. Connect the live catalogue to display approved listings."}</span><button onClick={()=>{setQuery("");setDepartment("All products");setCondition("All");setShowSavedOnly(false)}}>Clear filters</button></div>}
       </div></section>
 
       <section className="special-section wrap" id="spare-parts"><div className="special-copy"><div className="eyebrow">A MARKETPLACE WITH A PURPOSE</div><h2>For the part you need, not just the things you see.</h2><p>Find phone screens, laptop components, vehicle parts and specialist hardware. Can't find it? Post a request and let relevant sellers come to you.</p><button className="button-primary" onClick={()=>chooseDepartment("Spare parts")}>Explore spare parts <ArrowRight size={17}/></button></div><div className="special-visual"><div className="part-orbit orbit-one"></div><div className="part-orbit orbit-two"></div><div className="part-chip"><Wrench size={46}/><span>PARTS & COMPONENTS</span></div><div className="part-note"><BadgeCheck size={16}/> Compatibility-focused listings</div></div></section>
