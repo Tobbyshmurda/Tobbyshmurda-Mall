@@ -1,19 +1,15 @@
 name: Cloudflare Worker Preview
 
 on:
-  workflow_dispatch:
-    inputs:
-      preview_name:
-        description: "Cloudflare Preview name"
-        required: true
-        default: "pr-2"
-        type: string
+  push:
+    branches:
+      - feature/supply-network-responsive-ui
 
 permissions:
   contents: read
 
 concurrency:
-  group: cloudflare-preview-${{ inputs.preview_name }}
+  group: cloudflare-preview-feature-supply-network-responsive-ui
   cancel-in-progress: true
 
 jobs:
@@ -43,11 +39,11 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          PREVIEW_NAME: ${{ inputs.preview_name }}
+          PREVIEW_NAME: feature-supply-network-responsive-ui
         run: |
           set -euo pipefail
           output="$(npx wrangler preview --name "$PREVIEW_NAME" --json)"
-          printf '%s\n' "$output"
+          printf '%s\\n' "$output"
           preview_url="$(printf '%s' "$output" | jq -er '.preview.urls[0]')"
           deployment_url="$(printf '%s' "$output" | jq -r '.preview.deployment_url // empty')"
           echo "preview_url=$preview_url" >> "$GITHUB_OUTPUT"
